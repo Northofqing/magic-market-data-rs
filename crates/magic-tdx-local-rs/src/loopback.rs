@@ -24,6 +24,7 @@ pub enum TqReadMethod {
     EquityUniverse,
     PriceVolume,
     MarketSnapshot,
+    MoreInfo,
 }
 
 impl TqReadMethod {
@@ -32,6 +33,7 @@ impl TqReadMethod {
             Self::EquityUniverse => "get_stock_list",
             Self::PriceVolume => "get_pricevol",
             Self::MarketSnapshot => "get_market_snapshot",
+            Self::MoreInfo => "get_more_info",
         }
     }
 }
@@ -73,6 +75,61 @@ impl TqInstrument {
             SourceExchange::Beijing => "BJ",
         };
         format!("{}.{suffix}", self.instrument.code)
+    }
+}
+
+/// Observation-time trading status for one exact instrument. Only
+/// `TPFlag`, `StopJYDate_Recent` and `HqDate` are mapped; the vendor's
+/// extended statistics fields stay out of the normalized contract.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct TqTradingStatus {
+    instrument: SourceInstrument,
+    status_date: String,
+    suspended: bool,
+    last_suspension_date: Option<String>,
+    observed_at_utc: String,
+}
+
+impl TqTradingStatus {
+    pub fn new(
+        instrument: SourceInstrument,
+        status_date: impl Into<String>,
+        suspended: bool,
+        last_suspension_date: Option<String>,
+        observed_at_utc: impl Into<String>,
+    ) -> Result<Self, TqLoopbackError> {
+        let status_date = validate_iso_date_text(status_date.into())?;
+        let last_suspension_date = last_suspension_date
+            .map(validate_iso_date_text)
+            .transpose()?;
+        let observed_at_utc = validate_observation_time(observed_at_utc.into())?;
+        Ok(Self {
+            instrument,
+            status_date,
+            suspended,
+            last_suspension_date,
+            observed_at_utc,
+        })
+    }
+
+    pub fn instrument(&self) -> &SourceInstrument {
+        &self.instrument
+    }
+
+    pub fn status_date(&self) -> &str {
+        &self.status_date
+    }
+
+    pub fn suspended(&self) -> bool {
+        self.suspended
+    }
+
+    pub fn last_suspension_date(&self) -> Option<&str> {
+        self.last_suspension_date.as_deref()
+    }
+
+    pub fn observed_at_utc(&self) -> &str {
+        &self.observed_at_utc
     }
 }
 
@@ -348,6 +405,31 @@ impl TqLoopbackClient {
         )
     }
 
+    /// Performs exactly one synchronous `get_more_info` request for one exact
+    /// instrument and maps only the suspension-related fields.
+    pub fn poll_trading_status(
+        &self,
+        request_id: u64,
+        instrument: &TqInstrument,
+        observed_at_utc: impl Into<String>,
+    ) -> Result<TqTradingStatus, TqLoopbackError> {
+        if request_id == 0 {
+            return Err(TqLoopbackError::InvalidRequest {
+                reason: "request id must be greater than zero",
+            });
+        }
+        let observed_at_utc = validate_observation_time(observed_at_utc.into())?;
+        let request = TqRequest {
+            id: request_id,
+            method: TqReadMethod::MoreInfo.wire_name(),
+            params: MoreInfoParams {
+                stock_code: instrument.wire_symbol(),
+            },
+        };
+        let response = self.execute(&request)?;
+        parse_more_info_response(&response, request_id, instrument, observed_at_utc)
+    }
+
     fn at_endpoint(limits: TqLoopbackLimits, endpoint: &'static str) -> Self {
         let agent = ureq::AgentBuilder::new()
             .try_proxy_from_env(false)
@@ -443,6 +525,11 @@ struct EquityUniverseParams {
 struct MarketSnapshotParams {
     stock_code: String,
     field_list: [&'static str; 7],
+}
+
+#[derive(Serialize)]
+struct MoreInfoParams {
+    stock_code: String,
 }
 
 /// The vendor may add bounded diagnostic envelope members. Only `id` and
@@ -605,6 +692,149 @@ fn validate_observation_time(value: String) -> Result<String, TqLoopbackError> {
     if value.is_empty() || value.trim() != value || value.chars().any(char::is_control) {
         return Err(TqLoopbackError::InvalidRequest {
             reason: "observation time must be unpadded non-control text",
+        });
+    }
+    Ok(value)
+}
+
+#[derive(Deserialize)]
+struct MoreInfoResult {
+    #[serde(rename = "ErrorId")]
+    error_id: String,
+    #[serde(rename = "Error", default)]
+    error: Option<String>,
+    #[serde(rename = "Value", default)]
+    value: Option<MoreInfoValue>,
+}
+
+#[derive(Deserialize)]
+struct MoreInfoValue {
+    #[serde(rename = "TPFlag")]
+    tp_flag: String,
+    #[serde(rename = "StopJYDate_Recent", default)]
+    last_suspension_date: Option<String>,
+    #[serde(rename = "HqDate")]
+    hq_date: String,
+}
+
+fn parse_more_info_response(
+    bytes: &[u8],
+    expected_id: u64,
+    expected_instrument: &TqInstrument,
+    observed_at_utc: String,
+) -> Result<TqTradingStatus, TqLoopbackError> {
+    let json: serde_json::Value = serde_json::from_slice(bytes).map_err(TqLoopbackError::Json)?;
+    let envelope: TqResponseEnvelope =
+        serde_json::from_value(json).map_err(|_| TqLoopbackError::Schema {
+            reason: "response envelope does not match the exact id/result schema",
+        })?;
+    if envelope.id != expected_id {
+        return Err(TqLoopbackError::CorrelationMismatch {
+            expected: expected_id,
+            actual: envelope.id,
+        });
+    }
+    let header: RpcResultHeader =
+        serde_json::from_value(envelope.result.clone()).map_err(|_| TqLoopbackError::Schema {
+            reason: "more-info result is missing a string ErrorId",
+        })?;
+    if header.error_id != "0" {
+        return Err(TqLoopbackError::Rpc {
+            error_id: header.error_id,
+            message: header.error,
+        });
+    }
+    let result: MoreInfoResult =
+        serde_json::from_value(envelope.result).map_err(|_| TqLoopbackError::Schema {
+            reason: "successful more-info result is missing a required string field",
+        })?;
+    debug_assert_eq!(result.error_id, "0");
+    let _rpc_message = result.error;
+    let value = result.value.ok_or(TqLoopbackError::Schema {
+        reason: "more-info result value object is missing",
+    })?;
+    let suspended = match value.tp_flag.as_str() {
+        "0" => false,
+        "1" => true,
+        _ => {
+            return Err(TqLoopbackError::Schema {
+                reason: "TPFlag must be exactly 0 or 1",
+            });
+        }
+    };
+    let status_date = compact_date_to_iso(&value.hq_date)?;
+    let last_suspension_date = match value.last_suspension_date.as_deref() {
+        None | Some("") | Some("0") => None,
+        Some(date) => Some(compact_date_to_iso(date)?),
+    };
+    TqTradingStatus::new(
+        expected_instrument.instrument.clone(),
+        status_date,
+        suspended,
+        last_suspension_date,
+        observed_at_utc,
+    )
+}
+
+fn compact_date_to_iso(value: &str) -> Result<String, TqLoopbackError> {
+    if value.len() != 8 || !value.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(TqLoopbackError::Schema {
+            reason: "compact date must be exactly eight ASCII digits",
+        });
+    }
+    validate_iso_date_text(format!(
+        "{}-{}-{}",
+        &value[0..4],
+        &value[4..6],
+        &value[6..8]
+    ))
+}
+
+fn validate_iso_date_text(value: String) -> Result<String, TqLoopbackError> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || !bytes
+            .iter()
+            .enumerate()
+            .all(|(index, byte)| index == 4 || index == 7 || byte.is_ascii_digit())
+    {
+        return Err(TqLoopbackError::Schema {
+            reason: "date must be a valid YYYY-MM-DD value",
+        });
+    }
+    let year = value[0..4]
+        .parse::<u32>()
+        .map_err(|_| TqLoopbackError::Schema {
+            reason: "date year is invalid",
+        })?;
+    let month = value[5..7]
+        .parse::<u32>()
+        .map_err(|_| TqLoopbackError::Schema {
+            reason: "date month is invalid",
+        })?;
+    let day = value[8..10]
+        .parse::<u32>()
+        .map_err(|_| TqLoopbackError::Schema {
+            reason: "date day is invalid",
+        })?;
+    if !(1..=12).contains(&month) {
+        return Err(TqLoopbackError::Schema {
+            reason: "date month is out of range",
+        });
+    }
+    let leap = (year.is_multiple_of(4) && !year.is_multiple_of(100)) || year.is_multiple_of(400);
+    let maximum_day = match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => 0,
+    };
+    if day == 0 || day > maximum_day {
+        return Err(TqLoopbackError::Schema {
+            reason: "date day is out of range",
         });
     }
     Ok(value)
@@ -1179,6 +1409,90 @@ mod tests {
             TqReadMethod::MarketSnapshot.wire_name(),
             "get_market_snapshot"
         );
+        assert_eq!(TqReadMethod::MoreInfo.wire_name(), "get_more_info");
+    }
+
+    #[test]
+    fn more_info_request_and_mapping_are_exact() {
+        let body = r#"{"id":9,"result":{"ErrorId":"0","Value":{"BCancel":"0.00","DTPrice":"1181.67","HqDate":"20261016","StopJYDate_Recent":"0","TPFlag":"0","ZTPrice":"1444.27"}}}"#;
+        let (endpoint, server) = spawn_server(
+            "200 OK",
+            "Content-Type: application/json; charset=utf-8\r\n",
+            body,
+        );
+        let status = test_client(endpoint, limits(4096))
+            .poll_trading_status(9, &instrument(), "2026-10-17T09:00:00Z")
+            .unwrap();
+        assert!(!status.suspended());
+        assert_eq!(status.status_date(), "2026-10-16");
+        assert_eq!(status.last_suspension_date(), None);
+        assert_eq!(status.observed_at_utc(), "2026-10-17T09:00:00Z");
+        let request = server.join().unwrap();
+        let value: serde_json::Value =
+            serde_json::from_str(request.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(value["method"], "get_more_info");
+        assert_eq!(
+            value["params"],
+            serde_json::json!({"stock_code": "600396.SH"})
+        );
+    }
+
+    #[test]
+    fn more_info_maps_suspension_flag_and_last_date() {
+        let body = r#"{"id":3,"result":{"ErrorId":"0","Value":{"HqDate":"20261016","StopJYDate_Recent":"20261014","TPFlag":"1"}}}"#;
+        let status = parse_more_info_response(
+            body.as_bytes(),
+            3,
+            &instrument(),
+            "2026-10-17T09:00:00Z".to_owned(),
+        )
+        .unwrap();
+        assert!(status.suspended());
+        assert_eq!(status.last_suspension_date(), Some("2026-10-14"));
+    }
+
+    #[test]
+    fn more_info_rejects_invalid_flags_dates_and_rpc_errors() {
+        for body in [
+            r#"{"id":3,"result":{"ErrorId":"0","Value":{"HqDate":"20261016","TPFlag":"2"}}}"#,
+            r#"{"id":3,"result":{"ErrorId":"0","Value":{"HqDate":"20261301","TPFlag":"0"}}}"#,
+            r#"{"id":3,"result":{"ErrorId":"0","Value":{"TPFlag":"0"}}}"#,
+            r#"{"id":3,"result":{"ErrorId":"0"}}"#,
+        ] {
+            assert!(
+                matches!(
+                    parse_more_info_response(
+                        body.as_bytes(),
+                        3,
+                        &instrument(),
+                        "2026-10-17T09:00:00Z".to_owned()
+                    ),
+                    Err(TqLoopbackError::Schema { .. })
+                ),
+                "expected a schema rejection for {body}"
+            );
+        }
+        let rpc = r#"{"id":3,"result":{"ErrorId":"42","Error":"boom"}}"#;
+        assert!(matches!(
+            parse_more_info_response(
+                rpc.as_bytes(),
+                3,
+                &instrument(),
+                "2026-10-17T09:00:00Z".to_owned()
+            ),
+            Err(TqLoopbackError::Rpc { .. })
+        ));
+        let wrong =
+            r#"{"id":4,"result":{"ErrorId":"0","Value":{"HqDate":"20261016","TPFlag":"0"}}}"#;
+        assert!(matches!(
+            parse_more_info_response(
+                wrong.as_bytes(),
+                3,
+                &instrument(),
+                "2026-10-17T09:00:00Z".to_owned()
+            ),
+            Err(TqLoopbackError::CorrelationMismatch { .. })
+        ));
     }
 
     #[test]

@@ -25,6 +25,12 @@ pub const LOCAL_TERMINAL_PREVIOUS_CLOSE_ADMITTED: bool = true;
 /// observation-time CNY/share values from the fixed market-snapshot schema.
 pub const LOCAL_TERMINAL_OHLC_ADMITTED: bool = true;
 
+/// Local-terminal suspension flag (`TPFlag`) and last-suspension date
+/// (`StopJYDate_Recent`) have no admitted production sample yet. The family
+/// stays false until a bounded live sample of a actually suspended instrument
+/// proves the field semantics.
+pub const LOCAL_TERMINAL_SUSPENSION_ADMITTED: bool = false;
+
 const PRICE_CAPABILITY: &str = "price";
 const CUMULATIVE_AMOUNT_CAPABILITY: &str = "cumulative_amount";
 const CUMULATIVE_VOLUME_CAPABILITY: &str = "cumulative_volume";

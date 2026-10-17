@@ -42,6 +42,7 @@ magic-tdx-local-rs	LocalTerminal	LOCAL_TERMINAL_CUMULATIVE_VOLUME_ADMITTED	true	
 magic-tdx-local-rs	LocalTerminal	LOCAL_TERMINAL_SOURCE_RECORD_COUNT_ADMITTED	false	docs/integrations/tdx-local-terminal.md	blocked	-	0	0	Source record count semantics and bounded official loopback polling evidence unproved	semantics_unproven	-	-
 magic-tdx-local-rs	LocalTerminal	LOCAL_TERMINAL_PREVIOUS_CLOSE_ADMITTED	true	docs/integrations/tdx-local-terminal.md	admitted	2026-08-17	2	3	-	-	-	-
 magic-tdx-local-rs	LocalTerminal	LOCAL_TERMINAL_OHLC_ADMITTED	true	docs/integrations/tdx-local-terminal.md	admitted	2026-08-17	2	3	-	-	-	-
+magic-tdx-local-rs	LocalTerminal	LOCAL_TERMINAL_SUSPENSION_ADMITTED	false	docs/integrations/tdx-local-terminal.md	blocked	-	0	0	Suspension flag semantics and a bounded live sample of a suspended instrument are unproven	semantics_unproven	-	-
 magic-market-monitor	LocalAnalysis	LOCAL_PRICE_CHANGE_ANOMALY_ADMITTED	true	docs/integrations/tdx-local-terminal.md	admitted	2026-08-17	2	3	-	-	-	-
 magic-market-monitor	LocalAnalysis	LOCAL_AMOUNT_CHANGE_ANOMALY_ADMITTED	true	docs/integrations/tdx-local-terminal.md	admitted	2026-08-17	2	3	-	-	-	-
 magic-market-monitor	LocalAnalysis	LOCAL_VOLUME_CHANGE_ANOMALY_ADMITTED	true	docs/integrations/tdx-local-terminal.md	admitted	2026-08-17	2	3	-	-	-	-

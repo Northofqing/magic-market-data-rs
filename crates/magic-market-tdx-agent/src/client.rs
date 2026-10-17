@@ -475,6 +475,10 @@ fn event_admission(event_kind: &str, document: &serde_json::Value) -> Result<i32
             let ohlc = admitted_fields(document, "ohlc_admitted", &["open", "high", "low"])?;
             amount || previous_close || ohlc
         }
+        "trading_status" => document
+            .get("status_admitted")
+            .and_then(serde_json::Value::as_bool)
+            .ok_or(ClientError::InvalidAdmissionMarker("status_admitted"))?,
         "analysis" => {
             let admitted = document
                 .get("admitted")

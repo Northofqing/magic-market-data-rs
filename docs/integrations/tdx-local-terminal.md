@@ -66,6 +66,20 @@ Official references:
 - <https://help.tdx.com.cn/quant/docs/markdown/mindoc-1hdhbmi50d038.html>
 - <https://help.tdx.com.cn/quant/docs/markdown/mindoc-1cfsjkbf8f3is/TdxQuantVersion.html>
 
+## Trading-status observation (2026-10-17, unadmitted)
+
+On 2026-10-17 the repository added `get_more_info` to the closed read-only
+allowlist and a `trading_status` monitor event. A bounded read of a live
+`TdxW.exe` returned `TPFlag`, `StopJYDate_Recent` and `HqDate`; the field
+semantics (notably `TPFlag=1` and `StopJYDate_Recent` on a suspended
+instrument) are not yet proven, so `LOCAL_TERMINAL_SUSPENSION_ADMITTED` stays
+false and the admission row remains blocked. The event carries the vendor
+`HqDate` as its status date, the local observation time, and never fabricates
+per-date history; a missing field or a non-`0/1` flag suppresses the event.
+`get_stock_info` (`J_start`, `IsQuitGP`) and `get_market_data` (K-line) were
+observed but are outside this admitted scope; listing date and price band stay
+with `QualifiedTradingFacts` (TDX metadata and Tencent market statistics).
+
 ## Current local evidence
 
 Read-only discovery on 2026-08-13 found one current-user/current-session

@@ -8,7 +8,7 @@ use magic_market_monitor::{
 };
 use magic_tdx_local_rs::{
     SourceObservation, TqInstrument, TqLoopbackClient, TqLoopbackError, TqLoopbackErrorCategory,
-    TqMarketSnapshot, LOCAL_TERMINAL_CUMULATIVE_AMOUNT_ADMITTED,
+    TqMarketSnapshot, TqTradingStatus, LOCAL_TERMINAL_CUMULATIVE_AMOUNT_ADMITTED,
     LOCAL_TERMINAL_CUMULATIVE_VOLUME_ADMITTED, LOCAL_TERMINAL_OHLC_ADMITTED,
     LOCAL_TERMINAL_PREVIOUS_CLOSE_ADMITTED, LOCAL_TERMINAL_PRICE_ADMITTED,
 };
@@ -166,6 +166,7 @@ const fn failure_disposition(category: TqLoopbackErrorCategory) -> FailureDispos
 #[derive(Clone, Debug)]
 struct SnapshotJob {
     request_id: u64,
+    status_request_id: u64,
     sequence: u64,
     generation: u64,
     watched: WatchInstrument,
@@ -178,6 +179,7 @@ struct SnapshotJob {
 struct SnapshotResult {
     job: SnapshotJob,
     observation: Result<TqMarketSnapshot, PollFailure>,
+    status: Option<Result<TqTradingStatus, PollFailure>>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -209,20 +211,36 @@ impl SnapshotWorker {
     fn production(limits: magic_tdx_local_rs::TqLoopbackLimits) -> Result<Self, ServiceError> {
         let client = TqLoopbackClient::new(limits);
         Self::spawn_with(move |job| {
-            client
+            let observation = client
                 .poll_market_snapshot(
                     job.request_id,
                     job.sequence,
                     &job.watched.source,
                     &job.reading.observed_at_utc,
                 )
-                .map_err(PollFailure::from_loopback)
+                .map_err(PollFailure::from_loopback);
+            let status = Some(
+                client
+                    .poll_trading_status(
+                        job.status_request_id,
+                        &job.watched.source,
+                        &job.reading.observed_at_utc,
+                    )
+                    .map_err(PollFailure::from_loopback),
+            );
+            (observation, status)
         })
     }
 
     fn spawn_with<F>(mut poll: F) -> Result<Self, ServiceError>
     where
-        F: FnMut(&SnapshotJob) -> Result<TqMarketSnapshot, PollFailure> + Send + 'static,
+        F: FnMut(
+                &SnapshotJob,
+            ) -> (
+                Result<TqMarketSnapshot, PollFailure>,
+                Option<Result<TqTradingStatus, PollFailure>>,
+            ) + Send
+            + 'static,
     {
         // At most one job and one result can exist. The public submit invariant
         // additionally forbids a queued job while another request is active.
@@ -234,8 +252,15 @@ impl SnapshotWorker {
                 while let Ok(command) = command_rx.recv() {
                     match command {
                         SnapshotCommand::Poll(job) => {
-                            let observation = poll(&job);
-                            if result_tx.send(SnapshotResult { job, observation }).is_err() {
+                            let (observation, status) = poll(&job);
+                            if result_tx
+                                .send(SnapshotResult {
+                                    job,
+                                    observation,
+                                    status,
+                                })
+                                .is_err()
+                            {
                                 break;
                             }
                         }
@@ -859,6 +884,7 @@ where
         let reading = self.monotonic_reading()?;
         let job = SnapshotJob {
             request_id: self.take_request_id()?,
+            status_request_id: self.take_request_id()?,
             sequence: self.take_snapshot_sequence()?,
             generation: self.generation,
             watched: sample.watched.clone(),
@@ -954,6 +980,32 @@ where
             volume_matches_last_fast_sample: values.volume_text == result.job.last_fast_volume,
             amount_admitted: LOCAL_TERMINAL_CUMULATIVE_AMOUNT_ADMITTED,
         })?;
+        if let Some(status) = result.status {
+            match status {
+                Ok(status) => {
+                    self.output.emit(&ServiceEvent::TradingStatus {
+                        generation: self.generation,
+                        instrument: result.job.watched.label.clone(),
+                        status_date: status.status_date().to_owned(),
+                        suspended: status.suspended(),
+                        last_suspension_date: status.last_suspension_date().map(str::to_owned),
+                        observed_at_utc: status.observed_at_utc().to_owned(),
+                        status_admitted: magic_tdx_local_rs::LOCAL_TERMINAL_SUSPENSION_ADMITTED,
+                    })?;
+                }
+                Err(error) => {
+                    self.output.emit(&ServiceEvent::LoopbackFailure {
+                        generation: self.generation,
+                        instrument: result.job.watched.label.clone(),
+                        operation: LoopbackOperation::TradingStatus,
+                        category: error.category,
+                        disposition: error.disposition,
+                        message: error.message,
+                        amount_window_cleared: false,
+                    })?;
+                }
+            }
+        }
         for update in self
             .analyzers
             .process_amount(AmountAnalysisInput {
@@ -1440,6 +1492,17 @@ mod tests {
             }),
             source_record_count: None,
         }
+    }
+
+    fn trading_status(job: &SnapshotJob) -> TqTradingStatus {
+        TqTradingStatus::new(
+            job.watched.source.source_instrument().clone(),
+            "2026-10-16",
+            false,
+            None,
+            job.reading.observed_at_utc.clone(),
+        )
+        .unwrap()
     }
 
     fn snapshot(job: &SnapshotJob, amount: &str) -> TqMarketSnapshot {
@@ -1950,6 +2013,7 @@ mod tests {
         runtime.snapshot.results.push_back(SnapshotResult {
             job: job1.clone(),
             observation: Ok(snapshot(&job1, "100")),
+            status: None,
         });
         runtime.step().unwrap();
         assert!(runtime.output.0.iter().any(|event| matches!(
@@ -1970,12 +2034,14 @@ mod tests {
         runtime.snapshot.results.push_back(SnapshotResult {
             job: job2.clone(),
             observation: Ok(snapshot(&job2, "160")),
+            status: None,
         });
         runtime.step().unwrap();
         let job3 = runtime.snapshot.submitted[2].clone();
         runtime.snapshot.results.push_back(SnapshotResult {
             job: job3.clone(),
             observation: Ok(snapshot(&job3, "230")),
+            status: None,
         });
         runtime.step().unwrap();
         assert!(runtime.output.0.iter().any(|event| matches!(
@@ -2000,6 +2066,38 @@ mod tests {
     }
 
     #[test]
+    fn snapshot_emits_trading_status_with_unadmitted_flag() {
+        let mut runtime = runtime(
+            vec![DiscoveryOutcome::Candidate(candidate(42))],
+            vec![
+                Ok(observation(1, "10.0", "100")),
+                Ok(observation(2, "10.0", "100")),
+                Ok(observation(3, "10.0", "100")),
+            ],
+            1,
+        );
+        runtime.step().unwrap();
+        let job = runtime.snapshot.submitted[0].clone();
+        runtime.snapshot.results.push_back(SnapshotResult {
+            job: job.clone(),
+            observation: Ok(snapshot(&job, "100")),
+            status: Some(Ok(trading_status(&job))),
+        });
+        runtime.step().unwrap();
+        assert!(runtime.output.0.iter().any(|event| matches!(
+            event,
+            ServiceEvent::TradingStatus {
+                instrument,
+                status_date,
+                suspended: false,
+                last_suspension_date: None,
+                status_admitted: false,
+                ..
+            } if instrument == "EQUITY:SH:600000" && status_date == "2026-10-16"
+        )));
+    }
+
+    #[test]
     fn snapshot_failure_is_typed_and_resets_only_amount_window() {
         let mut runtime = runtime(
             vec![DiscoveryOutcome::Candidate(candidate(42))],
@@ -2015,6 +2113,7 @@ mod tests {
         runtime.snapshot.results.push_back(SnapshotResult {
             job: first.clone(),
             observation: Ok(snapshot(&first, "100")),
+            status: None,
         });
         runtime.step().unwrap();
         let second = runtime.snapshot.submitted[1].clone();
@@ -2025,6 +2124,7 @@ mod tests {
                 disposition: FailureDisposition::Transient,
                 message: "timed out".to_owned(),
             }),
+            status: None,
         });
         runtime.step().unwrap();
         assert!(matches!(runtime.lifecycle, Lifecycle::Running(_)));

@@ -225,6 +225,15 @@ pub(crate) enum ServiceEvent {
         time_basis: magic_market_core::ObservationTimeBasis,
         update: Box<crate::analysis::AnalysisUpdate>,
     },
+    TradingStatus {
+        generation: u64,
+        instrument: String,
+        status_date: String,
+        suspended: bool,
+        last_suspension_date: Option<String>,
+        observed_at_utc: String,
+        status_admitted: bool,
+    },
     SnapshotObservation {
         generation: u64,
         instrument: String,
@@ -316,6 +325,7 @@ pub(crate) enum LoopbackOperation {
     EquityUniverse,
     PriceVolume,
     MarketSnapshot,
+    TradingStatus,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]

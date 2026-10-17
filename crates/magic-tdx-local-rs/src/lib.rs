@@ -20,11 +20,12 @@ pub use admission::{
     LOCAL_TERMINAL_CUMULATIVE_AMOUNT_ADMITTED, LOCAL_TERMINAL_CUMULATIVE_VOLUME_ADMITTED,
     LOCAL_TERMINAL_OHLC_ADMITTED, LOCAL_TERMINAL_PREVIOUS_CLOSE_ADMITTED,
     LOCAL_TERMINAL_PRICE_ADMITTED, LOCAL_TERMINAL_SOURCE_RECORD_COUNT_ADMITTED,
+    LOCAL_TERMINAL_SUSPENSION_ADMITTED,
 };
 pub use loopback::{
     TqEquityUniverseEvidence, TqInstrument, TqLoopbackClient, TqLoopbackError,
     TqLoopbackErrorCategory, TqLoopbackLimits, TqMarketSnapshot, TqReadMethod, TqSnapshotPrices,
-    TQ_LOOPBACK_ENDPOINT,
+    TqTradingStatus, TQ_LOOPBACK_ENDPOINT,
 };
 pub use protocol::{
     ArtifactIdentity, BridgeCommand, BridgeErrorCode, BridgeErrorReport, BridgeMessage,

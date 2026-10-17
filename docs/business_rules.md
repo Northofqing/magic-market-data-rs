@@ -1403,3 +1403,24 @@ equity instruments, 250 unique dates restricted to the checked-in SSE 2026
 trading-day revision, and at most 500 instrument-date rows; any provider batch
 failure or omitted instrument fails the whole call closed, and `complete=true`
 only states that every requested row was produced under these bounds.
+
+## BR-072 Local-terminal trading-status observation boundary
+
+The optional local-terminal monitor may publish a bounded trading-status
+observation (`magic.market.monitor.trading_status`) for watchlist equities,
+derived only from the vendor `get_more_info` fields `TPFlag`,
+`StopJYDate_Recent` and `HqDate`. `suspended` is `true` only when `TPFlag` is
+exactly `"1"` and `false` only when it is exactly `"0"`; any other value, a
+missing field, a non-zero `ErrorId`, or an unavailable terminal suppresses the
+event rather than inferring "not suspended". The status date is the vendor
+`HqDate`, not the local calendar date and not a provider source timestamp; the
+event carries the local observation time only. The family delivers the current
+observation only: no historical suspension, no per-date reconstruction, no
+storage, cache or index, and it must never be joined to another family to
+fabricate suspension history. The family is false by default
+(`LOCAL_TERMINAL_SUSPENSION_ADMITTED`) until a bounded live sample of an
+actually suspended instrument proves the field semantics; before that, events
+may be emitted only with `status_admitted=false` for diagnostics. Provider
+identity is `LocalTerminal`; the path must not impersonate `Tdx`, must not read
+account, cash, position, order or execution methods, and remains subject to
+BR-043's closed allowlist and loopback-only transport.
