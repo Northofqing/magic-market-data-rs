@@ -744,6 +744,27 @@ fn validate_admitted_tdx_event(
             let ohlc = admitted_json_fields(&document, "ohlc_admitted", &["open", "high", "low"])?;
             amount || previous_close || ohlc
         }
+        "trading_status" => {
+            let admitted = document
+                .get("status_admitted")
+                .and_then(serde_json::Value::as_bool)
+                .ok_or_else(|| Status::invalid_argument("TDX admission marker is missing"))?;
+            if admitted
+                && (document
+                    .get("suspended")
+                    .and_then(serde_json::Value::as_bool)
+                    .is_none()
+                    || document
+                        .get("status_date")
+                        .and_then(serde_json::Value::as_str)
+                        .is_none())
+            {
+                return Err(Status::invalid_argument(
+                    "TDX admitted trading-status value is missing",
+                ));
+            }
+            admitted
+        }
         _ => false,
     };
     if !admitted {
@@ -1195,6 +1216,41 @@ mod tests {
             }),
         };
         assert_eq!(hub.publish(session, value).await.unwrap(), 1);
+    }
+
+    #[tokio::test]
+    async fn admitted_trading_status_event_is_accepted_and_validated() {
+        let hub = hub(2, 4);
+        let session = connect(&hub, "generation-a").await;
+        let envelope = |data: &[u8]| v1::MarketEventEnvelope {
+            protocol_version: PROTOCOL_VERSION,
+            event_id: "event-1".to_owned(),
+            cursor: Some(v1::EventCursor {
+                generation: "generation-a".to_owned(),
+                sequence: 1,
+            }),
+            event_kind: "trading_status".to_owned(),
+            provider: "LocalTerminal".to_owned(),
+            instrument: "EQUITY:SH:600396".to_owned(),
+            observed_at: "2026-10-17T09:00:00Z".to_owned(),
+            source_at: String::new(),
+            admission: v1::AdmissionState::Admitted as i32,
+            payload: Some(v1::CanonicalPayload {
+                schema: "magic.market.monitor.trading_status".to_owned(),
+                schema_version: 1,
+                content_type: CANONICAL_JSON_CONTENT_TYPE.to_owned(),
+                data: data.to_vec(),
+            }),
+        };
+        let missing = envelope(
+            br#"{"type":"trading_status","instrument":"EQUITY:SH:600396","status_admitted":true}"#,
+        );
+        let status = hub.publish(session, missing).await.unwrap_err();
+        assert_eq!(status.code(), tonic::Code::InvalidArgument);
+        let valid = envelope(
+            br#"{"type":"trading_status","instrument":"EQUITY:SH:600396","status_date":"2026-10-16","suspended":false,"status_admitted":true}"#,
+        );
+        assert_eq!(hub.publish(session, valid).await.unwrap(), 1);
     }
 
     #[tokio::test]
