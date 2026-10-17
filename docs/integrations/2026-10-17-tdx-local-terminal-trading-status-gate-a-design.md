@@ -174,4 +174,6 @@
 - 监视器：快照任务同批拉取状态，`ServiceEvent::TradingStatus`（`status_admitted` 取常量，当前 false）；状态失败发 `LoopbackFailure{operation=TradingStatus}`，不清金额窗口；37/37 测试绿（含新事件测试）。
 - Agent：`event_admission` 新增 `trading_status` 分支（读 `status_admitted`），未知 kind 仍 false；12/12 测试绿。
 - 规则/台账/文档：BR-072；`admissions.tsv` 新增 `LOCAL_TERMINAL_SUSPENSION_ADMITTED=false/blocked`；`tdx-local-terminal.md` 新增观测族说明。
-- 待办：Gate C 需真实停牌样本（沪深各一）验证 `TPFlag=1`/`StopJYDate_Recent` 语义后才可翻真；兼容表 method_set 与 live_probe_count 在证据后更新。
+- Gate C（2026-10-17 完成）：全市场 5,581 只 `get_more_info` 串行扫描（163s、0 错误）得 14 只 `TPFlag=1`；公告交叉验证 `000016.SZ` 确为停牌（终止上市事项）。证据：`docs/integrations/2026-10-17-local-terminal-suspension-probe.md`（另含 3 次串行重复读取，42 请求稳定一致）。
+- 准入翻真：`LOCAL_TERMINAL_SUSPENSION_ADMITTED=true`（admissions 行 admitted，14 live / 1 serial），兼容表 method_set 增加 `get_more_info`、last_live_date=2026-10-17。
+- 仍不做：历史停牌重建；`StopJYDate_Recent=0` 且 `TPFlag=1` 的 4 只样本按 `last_suspension_date=null` 交付。

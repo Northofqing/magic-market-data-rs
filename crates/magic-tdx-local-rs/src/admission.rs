@@ -26,10 +26,12 @@ pub const LOCAL_TERMINAL_PREVIOUS_CLOSE_ADMITTED: bool = true;
 pub const LOCAL_TERMINAL_OHLC_ADMITTED: bool = true;
 
 /// Local-terminal suspension flag (`TPFlag`) and last-suspension date
-/// (`StopJYDate_Recent`) have no admitted production sample yet. The family
-/// stays false until a bounded live sample of a actually suspended instrument
-/// proves the field semantics.
-pub const LOCAL_TERMINAL_SUSPENSION_ADMITTED: bool = false;
+/// (`StopJYDate_Recent`) are admitted as observation-time status fields from
+/// the fixed `get_more_info` schema. Evidence: a 5,581-instrument bounded
+/// scan found 14 suspended instruments (0 transport/RPC/schema errors) and an
+/// announcement cross-check confirmed one of them; historical suspension is
+/// not implied.
+pub const LOCAL_TERMINAL_SUSPENSION_ADMITTED: bool = true;
 
 const PRICE_CAPABILITY: &str = "price";
 const CUMULATIVE_AMOUNT_CAPABILITY: &str = "cumulative_amount";

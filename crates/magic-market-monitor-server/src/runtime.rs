@@ -2066,7 +2066,7 @@ mod tests {
     }
 
     #[test]
-    fn snapshot_emits_trading_status_with_unadmitted_flag() {
+    fn snapshot_emits_trading_status_with_admitted_flag() {
         let mut runtime = runtime(
             vec![DiscoveryOutcome::Candidate(candidate(42))],
             vec![
@@ -2091,7 +2091,7 @@ mod tests {
                 status_date,
                 suspended: false,
                 last_suspension_date: None,
-                status_admitted: false,
+                status_admitted: true,
                 ..
             } if instrument == "EQUITY:SH:600000" && status_date == "2026-10-16"
         )));
