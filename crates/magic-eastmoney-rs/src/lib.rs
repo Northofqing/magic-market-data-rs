@@ -6,6 +6,7 @@
 //! advertises only families backed by strict parsers and probes.
 
 mod board_flow;
+mod board_memberships;
 mod capital;
 mod datacenter_api;
 mod discovery;
@@ -488,3 +489,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../tests/internal/discovery_and_news_regression_tests.rs"]
 mod discovery_and_news_regression_tests;
+
+#[cfg(test)]
+#[path = "../tests/internal/board_memberships_tests.rs"]
+mod board_memberships_tests;

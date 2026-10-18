@@ -3008,6 +3008,27 @@ fn register_eastmoney_client(
         maximum_payload_bytes,
         |client, request: &FundFlowRequest| client.fund_flow_series(request),
     )?;
+    let board_memberships = client.clone();
+    registry.register_handler(
+        admitted(
+            Operation::BoardMemberships,
+            "Eastmoney",
+            "Eastmoney stock-page board membership names (industry, concept, region); name-scoped eastmoney:<category>:<name> identities; 1..=50 Shanghai or Shenzhen A-share equities; no source time",
+        ),
+        move |command| {
+            let request: InstrumentsRequest =
+                decode_request(&command, BOARD_MEMBERSHIPS_REQUEST_SCHEMA)?;
+            let batch = board_memberships
+                .board_memberships(&request.instruments)
+                .map_err(|error| provider_error(Operation::BoardMemberships, error))?;
+            provider_query_result(
+                batch,
+                "Eastmoney",
+                BOARD_MEMBERSHIP_RECORD_SCHEMA,
+                maximum_payload_bytes,
+            )
+        },
+    )?;
     let money_flows = client.clone();
     registry.register_handler(
         admitted(

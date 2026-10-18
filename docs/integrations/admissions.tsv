@@ -74,3 +74,4 @@ magic-tdx-rs	Tdx	BOARD_CONSTITUENTS_ADMITTED	true	docs/integrations/tdx-boards.m
 magic-tdx-rs	Tdx	BOARD_MEMBERSHIPS_ADMITTED	true	docs/integrations/tdx-boards.md	admitted	2026-10-15	2	3	-	-	2026-10-15	completed
 magic-eastmoney-rs	Eastmoney	RESEARCH_REPORTS_ADMITTED	true	docs/integrations/eastmoney-web.md	admitted	2026-10-18	3	3	-	-	2026-10-18	completed
 magic-eastmoney-rs	Eastmoney	RESEARCH_DOCUMENTS_ADMITTED	true	docs/integrations/eastmoney-web.md	admitted	2026-10-18	3	3	-	-	2026-10-18	completed
+magic-eastmoney-rs	Eastmoney	BOARD_MEMBERSHIPS_EASTMONEY_ADMITTED	true	docs/integrations/eastmoney-board-memberships.md	admitted	2026-10-18	2	3	-	-	2026-10-18	completed

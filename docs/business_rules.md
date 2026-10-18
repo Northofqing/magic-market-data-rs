@@ -333,6 +333,8 @@ Names are never fuzzily classified as Region, Industry, or Concept. All records 
 no provider time for these sources, so both batch and record `source_at` remain
 absent; local observation time must not masquerade as source time.
 
+本规则只约束 Tdx provider；东财 provider 的名称型身份与边界见 BR-073。
+
 ## BR-027 CNInfo whole-market announcement discovery
 One CNInfo whole-market announcement request has an inclusive start/end date
 range and a positive result limit of at most 300. The Provider must use the
@@ -1424,3 +1426,22 @@ may be emitted only with `status_admitted=false` for diagnostics. Provider
 identity is `LocalTerminal`; the path must not impersonate `Tdx`, must not read
 account, cash, position, order or execution methods, and remains subject to
 BR-043's closed allowlist and loopback-only transport.
+
+## BR-073 Eastmoney board membership identity boundary
+
+`BoardMemberships` may select the `Eastmoney` provider only through an explicit
+`preferred_provider=Eastmoney`; an empty preference keeps the TDX route. The
+provider reads one Eastmoney stock-page record per instrument and serves the
+exact source names: `f127` as Industry, each comma-separated `f129` entry as
+Concept, and `f128` as Region. Identities are `eastmoney:industry:<name>`,
+`eastmoney:concept:<name>` and `eastmoney:region:<name>`; bare board codes, BK
+codes, index identities and Unknown categories are rejected. A placeholder (`-`
+or empty) is not a membership, and a stock page with no membership at all fails
+the whole request. Requests are bounded to 1..=50 unique Shanghai or Shenzhen
+equity instruments; Beijing secid routing is not verified and is explicitly
+unsupported. All records carry `ProviderId::Eastmoney`, the same local observed
+time and an `eastmoney:board-memberships:<observed-time>` batch identity; the
+stock-page record carries no single atomic source instant, so `source_at`
+remains absent. The family adds no board codes, no constituent list and no
+historical membership. Joining with `BoardFlows` is by exact `board_name`
+within the same provider, never by fuzzy matching.

@@ -532,6 +532,9 @@ Windows Agent 只启动同目录 `magic-market-monitor-server.exe`，并从同�
   SSE 2026 签入修订日历内；`suspension` 无来源，显式请求为 typed `Unsupported`；
   `delisted` 与 `authoritative` 永不产出；任一批次失败即整单失败。
   请求/记录 schema 见[合同文档](grpc-qualified-trading-facts.md)；
+- `BoardMemberships` 自 2026-10-18 起有第二个来源 `Eastmoney`：按个股页 `f127/f129/f128`
+  返回 `eastmoney:industry|concept|region:<名称>`，必须 `preferred_provider=Eastmoney`；
+  空值仍走 Tdx；1..=50 只沪深 A 股；无 `source_at`；北交所显式 Unsupported。
 - `MoneyFlows`、`FundFlowSeries` 已绑定东财公开资金流正式合同，`TechnicalBars` 已绑定
   Baidu 未复权源技术日线正式合同；`PostCloseFlows` 已绑定东财当前交易日 15:35 后的
   本地观察快照；`FuturesDelivery` 已绑定 CFFEX 官方固定交割日历，Baidu

@@ -250,3 +250,13 @@ cargo run -p magic-eastmoney-rs --example live_probe --release --locked --offlin
 这些网页端点没有本项目可证明的版本合同、SLA 或再分发许可，只适合作为盘后研究、
 回补和交叉验证源。生产应用需要自行处理授权、调度、缓存、熔断、持久化和使用条款；
 本 crate 不提供后台轮询、隐藏重试、跨源拼接或模拟数据回退。
+
+## 板块归属（BoardMemberships，2026-10-18）
+
+`stock/get?secid=<1|0>.<code>&fields=f57,f58,f127,f128,f129` 返回个股页的三组板块名：
+`f127` 行业、`f129` 概念（逗号分隔）、`f128` 地域。`BoardMemberships` 的 Eastmoney
+provider 将其映射为 `eastmoney:industry:<name>` / `eastmoney:concept:<name>` /
+`eastmoney:region:<name>`，需要 `preferred_provider=Eastmoney` 显式选择；空值仍走 Tdx。
+
+边界：1..=50 只沪深 A 股；北交所 secid 未验证；`-` 与空值不构成板块；无板块整单失败；
+`source_at` 缺失。准入证据与探针记录见 [eastmoney-board-memberships.md](eastmoney-board-memberships.md)。
