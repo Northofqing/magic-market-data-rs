@@ -92,7 +92,9 @@ def validate_rows(
             errors.append(f"{label}: transport must be official-tq-local-http")
         if row["endpoint"] != "http://127.0.0.1:17709/":
             errors.append(f"{label}: endpoint must be the fixed TQ-Local loopback origin")
-        if row["method_set"] != "get_stock_list,get_pricevol,get_market_snapshot":
+        if row["method_set"] != (
+            "get_stock_list,get_pricevol,get_market_snapshot,get_more_info"
+        ):
             errors.append(f"{label}: method_set must equal the implemented read-only set")
         if row["schema_revision"] != "1":
             errors.append(f"{label}: schema_revision must equal 1")
