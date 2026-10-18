@@ -38,3 +38,12 @@
 ## 准入
 
 `BOARD_MEMBERSHIPS_EASTMONEY_ADMITTED=true`；台账行见 `admissions.tsv`（2 次独立 live + 3 次串行）。
+
+## 部署验证（2026-10-18）
+
+- 部署 revision `e2319f56357e8ce86e9eed9be2acf234dc5f9461`，GetHealth 四字段：
+  `0.2.0` / `e2319f56…` / `dde8897c…`（不变）/ `bdcada24b8d266ca62bab154ea27231e932f943c82f4351f3be6d1ccf2c29769`。
+- 线上探针（mTLS，`preferred_provider=Eastmoney`，600519/000338/600396）：返回
+  `eastmoney:industry:白酒Ⅱ`、`eastmoney:concept:燃料电池概念`、`eastmoney:region:山东板块` 等记录，
+  `provider=Eastmoney`、`source_at=null`、`batch_id=eastmoney-web:board-memberships:…`。
+- 回滚目录：`bin.backup-0fa12108`。

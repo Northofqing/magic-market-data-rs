@@ -62,3 +62,17 @@ BR-026 只定义 TDX 身份，没有东财来源；BR-014 也只覆盖 TDX 板�
 ## 8 拍板记录
 
 2026-10-18：操作方选择 D3 路线（东财板块路由），按上述推荐实现。
+
+## 9 部署记录（2026-10-18）
+
+- 构建 revision：`e2319f56357e8ce86e9eed9be2acf234dc5f9461`（`MAGIC_MARKET_SOURCE_REVISION` 同值）。
+- 部署后 GetHealth：`0.2.0` / `e2319f56357e8ce86e9eed9be2acf234dc5f9461` /
+  `dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688`（不变）/
+  `bdcada24b8d266ca62bab154ea27231e932f943c82f4351f3be6d1ccf2c29769`（新二进制）。
+- 数据探针：`BoardMemberships(preferred_provider=Eastmoney)` 对 600519/000338/600396
+  返回 `eastmoney:industry|concept|region` 记录，`provider=Eastmoney`、`source_at=null`。
+- 切换：`stop.ps1` → `bin` → `bin.backup-0fa12108` → `bin.new` → `bin` → `start.ps1`；
+  新 listener PID 5036，三个进程均在。
+- 回滚：`stop.ps1` → `bin` 与 `bin.backup-0fa12108` 互换 → `start.ps1`。
+- 身份变化：`binary_sha256` 由 `0fa12108…` 变为 `bdcada24…`；`contract_sha256` 不变，
+  但客户端仍按 `binary_sha256` 钉定，需重钉。

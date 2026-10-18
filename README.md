@@ -144,6 +144,21 @@ client bundle `2026-10-16.1`（66 RPC，公开内容与 `2026-10-15.1` 相同，
 至 Mac 侧 client-bundle；对端替换 `external_v1_current` 并按新四字段重新钉定后才恢复准入。
 回滚配方：`stop.ps1` → `bin` 与 `bin.backup-19ccc893` 互换 → `start.ps1`。
 
+### 2026-10-18 部署记录与客户端
+
+2026-10-18 晚完成 D3 批次部署：`e2319f5`（`BoardMemberships` 增加 Eastmoney 第二来源，
+按个股页 `f127/f129/f128` 返回 `eastmoney:industry|concept|region:<名称>`；需
+`preferred_provider=Eastmoney` 显式选择，空值仍走 Tdx；proto 无变化）。服务已切换并验证：
+GetHealth 四字段为 0.2.0 / `e2319f56357e8ce86e9eed9be2acf234dc5f9461` / `dba66a27…` 之后的
+`dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688`（不变）/ 
+`bdcada24b8d266ca62bab154ea27231e932f943c82f4351f3be6d1ccf2c29769`；线上
+`BoardMemberships(preferred_provider=Eastmoney)` 对 600519/000338/600396 返回行业/概念/地域
+记录（`source_at=null`）。`GetCapabilities` 现在返回两条 `BoardMemberships` 能力，按
+provider 区分。同批交付 client bundle `2026-10-18.1`（67 RPC，公开内容仅有
+`grpc-external-api.md` 的行为说明变化）至 Mac 侧 client-bundle；对端替换
+`external_v1_current` 并按新四字段重新钉定后才恢复准入。回滚配方：`stop.ps1` →
+`bin` 与 `bin.backup-0fa12108` 互换 → `start.ps1`。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
