@@ -1,0 +1,11 @@
+# Production TDX-local monitor watchlist (mirrors runtime/bin/magic-market-monitor-server.args.json).
+# One instrument per line; the checker compares this file to the live argument file.
+EQUITY:SZ:002131
+EQUITY:SZ:002421
+EQUITY:SH:600396
+EQUITY:SH:600667
+EQUITY:SZ:000530
+EQUITY:SZ:000338
+EQUITY:SH:601138
+EQUITY:SH:603618
+EQUITY:SH:605178
