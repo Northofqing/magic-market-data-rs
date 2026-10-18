@@ -861,6 +861,22 @@ Agreed/realtime/NextSession。需要跨重试逐行幂等时，应先发布带�
 `unmatched_bid_quantity`/`unmatched_ask_quantity`。`data.timestamp` 仅是响应组装时间，
 只写入 `observed_at`。此合同没有 `trading_date`，批次和逐条 `source_at` 都为空，不能用于
 严格源时间新鲜度、历史归档日期证明或完整 Level-2 `Auctions` 判断。
+四个比率字段（`auction_pct`、`auction_turnover_pct`、`auction_volume_ratio`、
+`auction_yesterday_ratio_pct`）的 wire 形态是 `{"value","unit"}`，不是裸 `f64`；
+无值时为 `null`（源未给出不等于 0）。单位：前两者与 `auction_yesterday_ratio_pct` 为
+`Percent`，`auction_volume_ratio` 为 `Decimal`。实例如下（成交阶段，非零值）：
+
+```json
+{
+  "auction_pct": {"value": -0.1066, "unit": "Percent"},
+  "auction_turnover_pct": {"value": 0.0027, "unit": "Percent"},
+  "auction_volume_ratio": {"value": 0.9385, "unit": "Decimal"},
+  "auction_yesterday_ratio_pct": null
+}
+```
+
+客户端解析必须声明为可选对象或可空对象；把它声明成 `Option<f64>` 会在非空响应上失败。
+
 `auction_volume_ratio` 已是该记录的独立可选字段，单位为 Decimal multiple；调用方把
 `CurrentAuctionObservations` 投影成 `TopStock` 时必须原样保留，不能从涨停池记录固定填
 `None`，也不能用普通行情或旧 Top-N 跨批补值。

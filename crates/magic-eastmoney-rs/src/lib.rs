@@ -56,6 +56,12 @@ use transport::{
 /// docs/integrations/2026-10-15-eastmoney-news-hosts-gate-a-design.md
 pub const GLOBAL_NEWS_ADMITTED: bool = true;
 
+/// Eastmoney research-report metadata is production-admitted (admissions.tsv, 2026-10-18).
+pub const RESEARCH_REPORTS_ADMITTED: bool = true;
+
+/// Eastmoney research PDF extraction is production-admitted with a 32 MiB document bound.
+pub const RESEARCH_DOCUMENTS_ADMITTED: bool = true;
+
 const DEFAULT_TIMEOUT: Duration = Duration::from_secs(12);
 const SOURCE_NAME: &str = "eastmoney-web";
 

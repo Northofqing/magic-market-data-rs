@@ -559,6 +559,24 @@ fn disclosure_titles_do_not_turn_denials_or_dividend_record_dates_into_events() 
 }
 
 #[test]
+fn discovery_queries_admitted_sources_added_after_the_explicit_list() {
+    let mut responses = BTreeMap::new();
+    responses.insert(
+        (Operation::GlobalNews, "Newswire".into()),
+        Ok(result("Newswire", vec![news("NVIDIA Rubin")])),
+    );
+    let gateway = FixtureGateway {
+        capabilities: vec![capability(Operation::GlobalNews, "Newswire")],
+        responses,
+    };
+    let query = EntityQuery::new(vec![vec!["Rubin".into()]]).unwrap();
+    let page = search_recent_news(&gateway, &query).unwrap();
+    assert_eq!(page.candidates.len(), 1);
+    assert_eq!(page.status, DiscoveryStatus::AllSourcesInspected);
+    assert!(matches!(page.sources[0], SourceOutcome::Inspected { .. }));
+}
+
+#[test]
 fn discovery_rejects_invalid_query_and_malformed_source_without_partial_hits() {
     assert!(EntityQuery::new(vec![]).is_err());
     assert!(EntityQuery::new(vec![vec![" ".into()]]).is_err());

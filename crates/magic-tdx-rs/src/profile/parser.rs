@@ -108,11 +108,13 @@ pub fn parse_company_info_content(data: &[u8]) -> Result<String> {
 ///
 /// 自动去除末尾的 null 字节和空白字符
 fn decode_gbk_string(bytes: &[u8]) -> Result<String> {
-    // 去除末尾的 null 字节
-    let mut len = bytes.len();
-    while len > 0 && bytes[len - 1] == 0 {
-        len -= 1;
-    }
+    // F10 字段是定长、以 NUL 填充的 GBK 串；尾部偶尔残留非零填充字节
+    // （实测 600396 的“关联个股/公司大事”末尾带 0x49、0x01 等），
+    // 所以按 C 字符串语义在第一个 NUL 处截断，而不是只裁末尾 0x00。
+    let len = bytes
+        .iter()
+        .position(|byte| *byte == 0)
+        .unwrap_or(bytes.len());
 
     if len == 0 {
         return Ok(String::new());
@@ -120,7 +122,7 @@ fn decode_gbk_string(bytes: &[u8]) -> Result<String> {
 
     // 使用 encoding_rs 解码 GBK
     let (decoded, _, _) = encoding_rs::GBK.decode(&bytes[..len]);
-    Ok(decoded.into_owned())
+    Ok(decoded.trim_end_matches(['\u{FFFD}', ' ', '\t']).to_owned())
 }
 
 #[cfg(test)]
@@ -251,5 +253,18 @@ mod tests {
         let result = decode_gbk_string(gbk_bytes);
         assert!(result.is_ok());
         assert_eq!(result.unwrap(), "");
+    }
+
+    #[test]
+    fn test_decode_gbk_truncates_at_first_nul_before_trailing_filler() {
+        // “关联个股” + NUL 填充 + 0x49 尾字节（600396 实测形态）
+        let bytes = b"\xb9\xd8\xc1\xaa\xb8\xf6\xb9\xc9\x00\x00\x00I";
+        assert_eq!(decode_gbk_string(bytes).unwrap(), "关联个股");
+    }
+
+    #[test]
+    fn test_decode_gbk_trims_trailing_spaces() {
+        let bytes = b"\xd1\xd0\xbe\xbf\xb1\xa8\xb8\xe6  \x00";
+        assert_eq!(decode_gbk_string(bytes).unwrap(), "研究报告");
     }
 }

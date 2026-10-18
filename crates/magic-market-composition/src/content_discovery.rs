@@ -240,15 +240,35 @@ pub fn search_recent_news<G: BlockingQueryGateway>(
         sources: Vec::new(),
         candidates: Vec::new(),
     };
-    for provider in NEWS_SOURCES {
-        if !available.iter().any(|capability| {
+    // 先按既有顺序遍历显式清单，再把注册表里新准入、但还没进清单的
+    // GlobalNews provider 追加进来（排序后追加），避免新源被静默跳过。
+    let usable = |provider: &str| {
+        available.iter().any(|capability| {
             capability.operation == Operation::GlobalNews
                 && capability.provider == provider
                 && capability.repository_admitted
                 && capability.runtime_available
-        }) {
-            continue;
-        }
+        })
+    };
+    let mut providers: Vec<&str> = NEWS_SOURCES
+        .iter()
+        .copied()
+        .filter(|provider| usable(provider))
+        .collect();
+    let mut extras: Vec<&str> = available
+        .iter()
+        .filter(|capability| {
+            capability.operation == Operation::GlobalNews
+                && capability.repository_admitted
+                && capability.runtime_available
+                && !NEWS_SOURCES.contains(&capability.provider.as_str())
+        })
+        .map(|capability| capability.provider.as_str())
+        .collect();
+    extras.sort_unstable();
+    extras.dedup();
+    providers.extend(extras);
+    for provider in providers {
         let command = command(
             Operation::GlobalNews,
             provider,
