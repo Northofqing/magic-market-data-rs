@@ -1,0 +1,20 @@
+{
+ "purpose": "通用性验证：同一管线在样本外的一只票上是否能抓到向上持股边",
+ "code": "000001",
+ "name": "平安银行",
+ "report": "平安银行 2025年年度报告",
+ "url": "https://static.cninfo.com.cn/finalpage/2026-03-21/1225022887.PDF",
+ "edges": [
+  {
+   "subject": "000001",
+   "object": "601318",
+   "object_name": "中国平安",
+   "relation": "subsidiary",
+   "relation_text": "本行控股股东中国平安保险（集团）股份有限公司持有本行 49.56% 股份；平安寿险持有 8.44%，合计 58%",
+   "stake_pct": 49.56,
+   "in_requested_enum": true,
+   "evidence_section": "第六节 股份变动及股东情况 / 控股股东情况"
+  }
+ ],
+ "note": "样本外验证，不计入 9 只票的统计"
+}
