@@ -1160,6 +1160,11 @@ Level-2 contract in BR-035. Unknown fields, invalid numbers, identity/cardinalit
 conflicts, response/request-stage conflicts and `not_ready` fail the whole batch
 without partial records.
 
+Fuyao reports `auction_phase=matched` with `data_status=final` between the 09:25
+matching result and the later `closed` terminal state; both `matched` and
+`closed` are admissible final phases. A `final` snapshot with `matching` remains
+self-contradictory and fails the whole batch.
+
 ## BR-061 Jin10 rolling economic release observation
 
 `EconomicReleaseObservations` exposes only public, unlocked type-1 structured

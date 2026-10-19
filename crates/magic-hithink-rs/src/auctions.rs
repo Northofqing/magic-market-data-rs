@@ -288,14 +288,15 @@ fn normalize_observations(
             ))
         }
     };
-    // BR-060 fails the whole batch for both of these, but they are different
-    // faults and must not share one message. A `final` snapshot whose phase is
-    // not `closed` contradicts itself; that has nothing to do with the stage the
-    // caller asked for, and reporting it as a request/stage conflict sends the
-    // reader looking at the request instead of the response.
-    if data_status == CurrentAuctionDataStatus::Final && response.data.auction_phase != "closed" {
+    // Fuyao reports `matched` between the 09:25 match and the later `closed`
+    // terminal state; both are valid final phases (live evidence 2026-10-19
+    // 09:27: phase=matched, status=final, two rows). `matching` with a final
+    // status is still self-contradictory and fails closed.
+    let final_phase_is_valid = matches!(response.data.auction_phase.as_str(), "matched" | "closed");
+    if data_status == CurrentAuctionDataStatus::Final && !final_phase_is_valid {
         return Err(HithinkError::Protocol(
-            "final auction response reports a non-closed auction phase".into(),
+            "final auction response reports an auction phase that is neither matched nor closed"
+                .into(),
         ));
     }
     let state_matches_request = matches!(
@@ -580,7 +581,7 @@ mod tests {
         {
             Err(HithinkError::Protocol(message)) => assert_eq!(
                 message,
-                "final auction response reports a non-closed auction phase"
+                "final auction response reports an auction phase that is neither matched nor closed"
             ),
             _ => panic!("expected a Protocol error for a self-contradictory final state"),
         }
@@ -601,6 +602,37 @@ mod tests {
             ),
             _ => panic!("expected a Protocol error for a stage conflict"),
         }
+    }
+
+    #[test]
+    fn matched_final_snapshot_is_accepted() {
+        // Live Fuyao payload on 2026-10-19 09:27: the post-09:25 state is
+        // `matched`, not `closed`. Rejecting it left the watchlist auction
+        // observation with no data during the exact window it targets.
+        let client = HithinkClient::with_transport(
+            "test_key",
+            FixtureTransport::new(vec![success(
+                "auction-final-matched",
+                json!({
+                    "timestamp": 1792373223094_i64,
+                    "auction_phase": "matched",
+                    "data_status": "final",
+                    "total": 1,
+                    "item": [item("600519.SH", "600519")]
+                }),
+            )]),
+        )
+        .unwrap();
+
+        let batch = client
+            .current_auction_observations(&[instrument("600519")], CurrentAuctionStage::Final)
+            .unwrap();
+        assert_eq!(batch.records().len(), 1);
+        assert_eq!(batch.records()[0].auction_phase(), "matched");
+        assert_eq!(
+            batch.records()[0].data_status(),
+            CurrentAuctionDataStatus::Final
+        );
     }
 
     #[test]

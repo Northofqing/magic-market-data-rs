@@ -220,6 +220,12 @@ The operation has no `trading_date`. It is therefore complete for this narrow
 observation contract but is not eligible for exact-date storage, BR-033 source
 freshness or complete Level-2 auction decisions.
 
+Fuyao reports `auction_phase=matched` with `data_status=final` from about 09:25
+until the later `closed` terminal state; both are admissible for a `final`
+request. Live evidence 2026-10-19 09:27 (600519/000001) returned
+`phase=matched`, `status=final`, two rows, `source_at` absent. A `final` snapshot
+whose phase is still `matching` remains a self-contradictory batch failure.
+
 ## Legacy complete-Auctions diagnostic
 
 The Provider also projects the exact official `/api/a-share/auction/snapshot`
