@@ -1,0 +1,12 @@
+old_fg_0_ms=4424 records=19604
+old_fg_1_ms=3416 records=19604
+old_fg_2_ms=3156 records=19604
+old_gn_0_ms=11202 records=41363
+old_gn_1_ms=5140 records=41363
+old_gn_2_ms=6097 records=41363
+new_fg_0_ms=869 records=19604 hash=63333165
+new_fg_1_ms=859 records=19604 hash=63333165
+new_fg_2_ms=1098 records=19604 hash=63333165
+new_gn_0_ms=1121 records=41363 hash=38343933
+new_gn_1_ms=1725 records=41363 hash=38343933
+new_gn_2_ms=1438 records=41363 hash=38343933

@@ -1,0 +1,5 @@
+server rev=56fba282dbb9 state=ready uptime=256.7 min queries=3941 avg_ms=336.7 max_ms=66437.2
+op                        min   median      max  provider/records/status
+board_directory        3242.4   3558.3  64151.9  Tdx/50/s=0; Tdx/50/s=0
+
+after: started=3956 failed=7 rejected=None max_ms=66437 permits blocking=8 unary=16

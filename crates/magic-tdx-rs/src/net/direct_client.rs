@@ -529,7 +529,32 @@ impl TdxDirectClient {
                 "TDX block download chunk and maximum sizes must be positive".into(),
             ));
         }
-        let mut conn = TcpConnection::connect(&self.ip, self.port, self.timeout)?;
+        // 2026-10-19: failover at whole-download granularity. The previous
+        // per-chunk reconnect path re-paid a connect + handshake (~150 ms) for
+        // every 30 KiB chunk and could silently splice chunks served from
+        // different servers' versions of the file.
+        if self.fallback_servers.is_empty() {
+            return self.download_stable_block_file_via(
+                &self.ip, self.port, block_file, chunk_size, max_size,
+            );
+        }
+        let mut candidates = Vec::with_capacity(self.fallback_servers.len() + 1);
+        candidates.push((self.ip.clone(), self.port));
+        candidates.extend(self.fallback_servers.iter().cloned());
+        crate::net::connection::with_failover(&candidates, |ip, port| {
+            self.download_stable_block_file_via(ip, port, block_file, chunk_size, max_size)
+        })
+    }
+
+    fn download_stable_block_file_via(
+        &self,
+        ip: &str,
+        port: u16,
+        block_file: &str,
+        chunk_size: u32,
+        max_size: u32,
+    ) -> Result<(BlockInfoMeta, Vec<u8>, BlockInfoMeta)> {
+        let mut conn = TcpConnection::connect(ip, port, self.timeout)?;
         utils::perform_handshake(&mut conn)?;
 
         let before = parse_block_info_meta(&Self::send_and_recv_on(

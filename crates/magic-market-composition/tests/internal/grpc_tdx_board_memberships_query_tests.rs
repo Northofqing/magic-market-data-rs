@@ -218,8 +218,9 @@ fn write_response(
     write_bounded(stream, body, deadline, stop)
 }
 
-// Real Direct drops each connection after the response. Capture any trailing
-// command/junk (bounded) before rejecting instead of silently discarding it.
+// The client closes each connection after the whole download finished. Capture
+// any trailing command/junk (bounded) before rejecting instead of silently
+// discarding it.
 fn require_peer_close(
     stream: &mut TcpStream,
     trace: &mut ConnectionTrace,
@@ -257,17 +258,25 @@ fn serve(
 ) -> WorkerReport {
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut connections = Vec::new();
-    let responses = [
-        meta_body(),
-        data_body(block_bytes(b"Energy\0\0\0")),
-        meta_body(),
-        data_body(concept),
+    // 2026-10-19 wire shape: one connection per block file, carrying
+    // meta + data + meta (the hash-stable snapshot re-check); the client
+    // closes each connection only after the whole download finished.
+    let scripts: [Vec<(&[u8], Vec<u8>)>; 2] = [
+        vec![
+            (META_FG, meta_body()),
+            (DATA_FG, data_body(block_bytes(b"Energy\0\0\0"))),
+            (META_FG, meta_body()),
+        ],
+        vec![
+            (META_GN, meta_body()),
+            (DATA_GN, data_body(concept)),
+            (META_GN, meta_body()),
+        ],
     ];
-    let expected = [META_FG, DATA_FG, META_GN, DATA_GN];
     let result = (|| {
         loop {
             let index = connections.len();
-            let accept_deadline = if index < 4 {
+            let accept_deadline = if index < 2 {
                 (Instant::now() + Duration::from_secs(3)).min(deadline)
             } else {
                 deadline
@@ -279,7 +288,7 @@ fn serve(
                     Ok(accepted) => break accepted,
                     Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
                         if execute_finished.load(Ordering::SeqCst) {
-                            if index == 4 {
+                            if index == 2 {
                                 return Ok(());
                             }
                             return Err(io::Error::other(
@@ -306,7 +315,7 @@ fn serve(
                 return Err(io::Error::other("non-loopback board fixture peer"));
             }
             stream.set_nonblocking(false)?; // Windows accept inherits listener state.
-            if index >= 4 {
+            if index >= 2 {
                 read_recorded(&mut stream, SETUP_1, trace, deadline, &stop)?;
                 return Err(io::Error::other("unexpected extra board connection"));
             }
@@ -314,8 +323,10 @@ fn serve(
                 read_recorded(&mut stream, setup, trace, deadline, &stop)?;
                 write_bounded(&mut stream, HANDSHAKE_RESPONSE, deadline, &stop)?;
             }
-            read_recorded(&mut stream, expected[index], trace, deadline, &stop)?;
-            write_response(&mut stream, &responses[index], deadline, &stop)?;
+            for &(request, ref response) in &scripts[index] {
+                read_recorded(&mut stream, request, trace, deadline, &stop)?;
+                write_response(&mut stream, response, deadline, &stop)?;
+            }
             require_peer_close(&mut stream, trace, deadline, &stop)?;
             // Stream naturally drops here; every error path also drops it.
         }
@@ -423,27 +434,23 @@ fn assert_trace(report: WorkerReport) {
     );
     assert_eq!(
         report.connections.len(),
-        4,
+        2,
         "full trace: {:?}",
         report.connections
     );
-    for (connection, query) in report
-        .connections
-        .iter()
-        .zip([META_FG, DATA_FG, META_GN, DATA_GN])
-    {
+    for (connection, queries) in report.connections.iter().zip([
+        vec![META_FG, DATA_FG, META_FG],
+        vec![META_GN, DATA_GN, META_GN],
+    ]) {
         assert!(connection.peer.ip().is_loopback());
         assert!(connection.peer_closed);
         assert!(connection.trailing.is_empty());
-        assert_eq!(
-            connection.requests,
-            vec![
-                SETUP_1.to_vec(),
-                SETUP_2.to_vec(),
-                SETUP_3.to_vec(),
-                query.to_vec(),
-            ]
-        );
+        let expected_requests: Vec<Vec<u8>> = [SETUP_1, SETUP_2, SETUP_3]
+            .into_iter()
+            .chain(queries)
+            .map(|bytes| bytes.to_vec())
+            .collect();
+        assert_eq!(connection.requests, expected_requests);
     }
 }
 

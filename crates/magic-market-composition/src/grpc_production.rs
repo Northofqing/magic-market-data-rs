@@ -2574,6 +2574,11 @@ fn register_exchange_parity(
     Ok(())
 }
 
+/// TDX 板块文件下载在单连接上由多次小读组成；这个超时约束的是一次 30 KiB 分片
+/// 的建连/读/写，而不是整次下载，必须远小于 provider_timeout（2026-10-19：一个
+/// 卡死的分片此前要吃掉整整 60 s 的 provider 超时，才有 66 s 的目录调用长尾）。
+const TDX_BLOCK_FILE_OP_TIMEOUT_SECS: f64 = 5.0;
+
 /// TDX 文件类族（板块、概念命中、证券资料）与 hq 路径共用已验证的多服务器池，
 /// 不再钉死单台主机（2026-10-15：180.153.18.170 晚间抖动与 F10 空节故障后修正）。
 fn tdx_file_servers() -> Vec<(String, u16)> {
@@ -2628,12 +2633,13 @@ fn register_tdx_public(
             )
         },
     )?;
-    let boards = TdxBoardProvider::with_servers(&tdx_file_servers(), timeout_seconds)?;
+    let boards =
+        TdxBoardProvider::with_servers(&tdx_file_servers(), TDX_BLOCK_FILE_OP_TIMEOUT_SECS)?;
     register_tdx_boards_client(registry, boards, maximum_payload_bytes)?;
 
     let block_service = Arc::new(BlockService::with_servers(
         &tdx_file_servers(),
-        timeout_seconds,
+        TDX_BLOCK_FILE_OP_TIMEOUT_SECS,
     )?);
     registry.register_handler(
         admitted(

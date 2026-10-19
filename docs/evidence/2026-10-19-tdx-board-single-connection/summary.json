@@ -1,0 +1,115 @@
+{
+  "started_at_utc": "2026-10-19T05:28:00+00:00",
+  "git_head_before_changeset": "bf48661f7e0d26293b1b4fb2fbf0b4fddf29a914",
+  "live_server_build": "56fba282dbb93f588ea73c0d201e56d090630d15",
+  "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+  "cargo": "cargo 1.97.1 (c980f4866 2026-06-30)",
+  "scope": "TDX board families (BoardDirectory/BoardConstituents/BoardMemberships via TdxBoardProvider) switched from per-chunk reconnect downloads to the single-connection hash-stable snapshot; whole-file failover; block-file per-op timeout decoupled from provider_timeout (60 s) to 5 s.",
+  "change_files": [
+    "crates/magic-tdx-rs/src/net/direct_client.rs (whole-file failover wrapper; single-connection download)",
+    "crates/magic-tdx-rs/src/board_provider.rs (NetworkBoardSource::records via get_block_snapshot)",
+    "crates/magic-market-composition/src/grpc_production.rs (TDX_BLOCK_FILE_OP_TIMEOUT_SECS = 5.0 for boards + BlockService)",
+    "crates/magic-market-composition/tests/internal/grpc_tdx_board_memberships_query_tests.rs (wire fixture: 1 connection per file, meta+data+meta)"
+  ],
+  "why": {
+    "old_path_structure": "get_and_parse_block_info re-opened TCP + the 3-step TDX handshake for the meta request and for every 30 KiB chunk, with failover at per-chunk granularity; a stalled chunk could cost the full 60 s provider timeout.",
+    "old_path_hazard": "chunks could be served by different servers and spliced without any cross-chunk consistency check.",
+    "new_path_structure": "one connection per file (handshake once), meta + all chunks + final meta re-check on it; size/hash must match before and after, otherwise the batch is rejected fail-closed; failover retries the whole file on the next candidate."
+  },
+  "measurements": {
+    "note": "TDX server speed is time-of-day dependent; pool-vs-direct comparisons were taken minutes apart on the same host.",
+    "grpc_build_56fba28_20261019T1328": {
+      "board_directory_ms": [
+        3402,
+        4177,
+        4882,
+        "9800 and 66437 in an earlier sweep"
+      ],
+      "board_constituents_ms": [
+        4824,
+        5100,
+        5429
+      ],
+      "board_memberships_tdx_provider_ms": [
+        26675,
+        35561,
+        44447
+      ],
+      "board_memberships_default_eastmoney_ms": [
+        225,
+        803,
+        991
+      ],
+      "server_query_avg_ms_since_restart": 237.8,
+      "server_query_max_ms": 66437
+    },
+    "grpc_build_8523c1e_20261016T2245_reference": {
+      "board_directory_ms_median": 3293,
+      "board_constituents_ms_median": 5520,
+      "board_memberships_ms_median": 8830,
+      "server_query_avg_ms": 854.0
+    },
+    "direct_single_server_directory_ms": {
+      "old_per_chunk_reconnect": [
+        1981,
+        748,
+        868
+      ],
+      "new_snapshot": [
+        921,
+        808,
+        1160
+      ]
+    },
+    "production_pool_config_ab_ms": {
+      "old_fg": [
+        4424,
+        3416,
+        3156,
+        "7448/6084/5549 in an earlier run"
+      ],
+      "old_gn": [
+        11202,
+        5140,
+        6097,
+        "65631 stall in an earlier run"
+      ],
+      "new_fg": [
+        869,
+        859,
+        1098
+      ],
+      "new_gn": [
+        1121,
+        1725,
+        1438
+      ]
+    },
+    "direct_single_server_memberships_ms": {
+      "old_per_chunk_reconnect": [
+        3382,
+        2434
+      ],
+      "new_snapshot": [
+        2255,
+        2526,
+        2160,
+        2275,
+        2091,
+        2259,
+        2286,
+        2315
+      ],
+      "new_snapshot_transient": "one connect timeout (os error 10060) on the single-server probe; fail-closed error, production config fails over whole-file"
+    }
+  },
+  "gates": {
+    "cargo_fmt_check": "pass",
+    "cargo_clippy_workspace_all_targets": "pass (exit 0, 0 errors/warnings)",
+    "cargo_test_workspace_all_targets": "pass (2295 passed, 0 failed)",
+    "tools/compliance/check.sh": "pass (BR-009 registry 76 capabilities, HTTP boundary, TDX local compatibility, tdx-native-boundary, gRPC service registry)",
+    "note": "workspace gates run against HEAD bf48661 + this staged changeset"
+  },
+  "deployment": "NOT deployed; binary_sha256 would change, requiring client-bundle rebuild + Mac re-pin and the manual cutover.",
+  "note": "All probes read-only: TDX public servers + the local gRPC server; nothing written, no restarts. RPC probe: mTLS + bearer to 10.211.55.3:50051 from this host."
+}

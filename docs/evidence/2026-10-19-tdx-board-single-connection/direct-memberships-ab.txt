@@ -1,0 +1,37 @@
+# old per-chunk reconnect (fg+gn, 42 chunks, single server 5s timeout)
+attempt=1 operation=memberships records=19 latency_ms=3663
+attempt=2 operation=memberships records=19 latency_ms=2522
+provider=tdx-block-files
+concurrency=1
+attempts=2
+successes=2
+elapsed_ms=6186
+board_load_probe_status=passed
+
+# new single-connection snapshot x2 (fg+gn) — first attempt hit one connect timeout (single-server probe has no failover);
+# transient failure is fail-closed; production config fails over at whole-file granularity.
+attempt=1 operation=memberships records=19 latency_ms=2984
+attempt=2 operation=memberships records=19 latency_ms=2593
+provider=tdx-block-files
+concurrency=1
+attempts=2
+successes=2
+elapsed_ms=5578
+board_load_probe_status=passed
+
+# retries
+attempt=1 operation=memberships records=19 latency_ms=3160
+attempt=2 operation=memberships records=19 latency_ms=2552
+attempts=2
+board_load_probe_status=passed
+
+attempt=1 operation=memberships records=19 latency_ms=2197
+attempt=2 operation=memberships records=19 latency_ms=2369
+attempts=2
+board_load_probe_status=passed
+
+attempt=1 operation=memberships records=19 latency_ms=2286
+attempt=2 operation=memberships records=19 latency_ms=2315
+attempts=2
+board_load_probe_status=passed
+

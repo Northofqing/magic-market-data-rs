@@ -24,13 +24,19 @@ struct NetworkBoardSource {
 
 impl TdxBoardSource for NetworkBoardSource {
     fn records(&self, block_type: BlockType) -> Result<Vec<BlockRecord>, TdxError> {
-        match block_type {
-            BlockType::Industry => self.client.get_industry_blocks(),
-            BlockType::Concept => self.client.get_concept_blocks(),
-            BlockType::Index => Err(TdxError::Unsupported(
-                "TDX mixed index blocks are not admitted as normalized boards".into(),
-            )),
-        }
+        // 2026-10-19: read the file through the single-connection, hash-stable
+        // snapshot instead of a per-chunk reconnect loop (each 30 KiB chunk
+        // previously re-opened TCP plus the three-step TDX handshake).
+        let filename = match block_type {
+            BlockType::Industry => crate::protocol::constants::BLOCK_FG,
+            BlockType::Concept => crate::protocol::constants::BLOCK_GN,
+            BlockType::Index => {
+                return Err(TdxError::Unsupported(
+                    "TDX mixed index blocks are not admitted as normalized boards".into(),
+                ));
+            }
+        };
+        Ok(self.client.get_block_snapshot(filename)?.records)
     }
 }
 

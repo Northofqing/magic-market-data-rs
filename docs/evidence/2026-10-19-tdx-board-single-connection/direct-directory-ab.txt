@@ -1,0 +1,21 @@
+# old per-chunk reconnect path (binary built from 8523c1e-era code, 2026-10-15)
+attempt=1 operation=directory records=154 latency_ms=1981
+attempt=2 operation=directory records=154 latency_ms=748
+attempt=3 operation=directory records=154 latency_ms=868
+provider=tdx-block-files
+concurrency=1
+attempts=3
+successes=3
+elapsed_ms=3850
+board_load_probe_status=passed
+
+# new single-connection snapshot path (this changeset)
+attempt=1 operation=directory records=154 latency_ms=921
+attempt=2 operation=directory records=154 latency_ms=808
+attempt=3 operation=directory records=154 latency_ms=1160
+provider=tdx-block-files
+concurrency=1
+attempts=3
+successes=3
+elapsed_ms=3162
+board_load_probe_status=passed
