@@ -159,6 +159,21 @@ provider 区分。同批交付 client bundle `2026-10-18.1`（67 RPC，公开内
 `external_v1_current` 并按新四字段重新钉定后才恢复准入。回滚配方：`stop.ps1` →
 `bin` 与 `bin.backup-0fa12108` 互换 → `start.ps1`。
 
+### 2026-10-19 部署记录：竞价 phase=matched 修复
+
+2026-10-19 早盘修复并部署 `56fba28`：`CurrentAuctionObservations`（op 61）此前只接受
+`auction_phase=closed`，而 Fuyao 在 09:25 撮合后先返回 `phase=matched`、`status=final`，
+导致观察池 09:25–09:30 的 `stage=final` 整批失败。现在 `matched` 与 `closed` 都接受，
+`matching` + `final` 仍整批拒绝。proto 与 `contract_sha256` 未变；行为变更只在二进制。
+
+实测：09:27 直连 Fuyao 返回 `phase=matched`、`status=final`、600519/000001 两行；09:38 经
+gRPC op 61 返回 `complete=true`、两行、`phase=closed`、`source_at=null`。部署身份为
+0.2.0 / `56fba282dbb93f588ea73c0d201e56d090630d15` /
+`dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688`（不变）/
+`1388a8612064bff1855eb53b2d250a67ee2e4d90e992f512a7a362a604b86e42`；client bundle
+`2026-10-19.1` 已交付，Mac 需重钉 source/binary。回滚配方：`stop.ps1` → `bin` 与
+`bin.backup-bdcada24` 互换 → `start.ps1`。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
