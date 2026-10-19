@@ -174,6 +174,26 @@ gRPC op 61 返回 `complete=true`、两行、`phase=closed`、`source_at=null`�
 `2026-10-19.1` 已交付，Mac 需重钉 source/binary。回滚配方：`stop.ps1` → `bin` 与
 `bin.backup-bdcada24` 互换 → `start.ps1`。
 
+### 2026-10-19 部署记录：板块族单连接快照
+
+2026-10-19 晚间修复并部署 `330159a`：TDX 板块三族（`BoardDirectory` / `BoardConstituents` /
+`BoardMemberships` 的 Tdx 路由）此前按 30 KiB 分片逐片重开 TCP + 三次握手下载块文件，
+分片级超时沿用 60 s 的 provider 超时，盘中实测目录 3.4–4.9 s 且出现 66 s 长尾，逐片
+故障转移还可能把不同服务器的文件版本拼在一起而无校验。现改为单连接哈希稳定快照
+（一条连接完成握手 + meta + 分片 + 复核，前后 size/hash 不一致整批拒绝），故障转移
+提升到整文件粒度，分片级超时解耦为 5 s。合同与 `contract_sha256` 未变。
+
+实测（收盘后 mTLS 直连，顺序多次）：目录 3.4–4.9 s → 0.88–1.11 s；成分（概念文件）
+4.8–5.4 s → 1.48–1.60 s；显式 Tdx 反查 26.7–44.4 s → 2.4–2.9 s；新构建启动后 7.5 分钟
+2064 次查询平均 112.5 ms（旧构建同期 237.8 ms）。证据：
+`docs/evidence/2026-10-19-tdx-board-single-connection/`。部署身份为 0.2.0 /
+`330159a7d83addcb82e602aa76792ddb8cdbbf03` /
+`dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688`（不变）/
+`eb1ea5a6c0c4cf3acb2199c49252d788251a776bc3ec71cae9d6f060b19929d8`；client bundle
+`2026-10-19.2` 已交付（自 10-18 起 Mac 侧已放开钉住，bundle 作为记录交付）。切换期间
+一次 keepalive 在停机窗口内先把旧构建拉起，stop/swap/start 原子重试后切换成功。
+回滚配方：`stop.ps1` → `bin` 与 `bin.backup-1388a861` 互换 → `start.ps1`。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
