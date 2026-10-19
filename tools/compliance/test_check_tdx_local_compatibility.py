@@ -27,7 +27,7 @@ class TdxLocalCompatibilityCheckerTests(unittest.TestCase):
             "pe_arch": "x86_64",
             "transport": "official-tq-local-http",
             "endpoint": "http://127.0.0.1:17709/",
-            "method_set": "get_stock_list,get_pricevol,get_market_snapshot",
+            "method_set": "get_stock_list,get_pricevol,get_market_snapshot,get_more_info",
             "schema_revision": "1",
             "last_live_date": "2026-08-13",
             "live_probe_count": "2",
