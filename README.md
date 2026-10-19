@@ -194,6 +194,31 @@ gRPC op 61 返回 `complete=true`、两行、`phase=closed`、`source_at=null`�
 一次 keepalive 在停机窗口内先把旧构建拉起，stop/swap/start 原子重试后切换成功。
 回滚配方：`stop.ps1` → `bin` 与 `bin.backup-1388a861` 互换 → `start.ps1`。
 
+### 2026-10-19 部署记录：板块缓存、TDX 池隔离、per-op 观测
+
+同日第二轮，部署 `1a2cfe1`（合同与 `contract_sha256` 不变）：
+
+- 板块文件源哈希缓存：每次调用把缓存哈希带进那条下载连接，meta 一致即返回
+  已解析快照，哈希变化/缓存缺失才全量下载。实测重复调用目录 0.88–1.11 s →
+  0.18–0.20 s，成分 1.48–1.60 s → 0.25–0.29 s，ConceptHits 1.37–1.61 s →
+  0.20–0.22 s；冷路径不变。meta 失败仍 fail-closed，证据时间戳语义不动。
+- TDX 池隔离：板块三族与 `security_profiles` 用独立 4 许可池（`tdx_concurrency=4`
+  出现在 `server_started` 日志），不再与快 HTTP provider 争共享 blocking 池；
+  仍 fail-fast。`BoardMemberships` 默认 Eastmoney，留共享池。
+- 每 op 计数侧信道：每 60 s 输出 `target=grpc_metrics event=query_metrics
+  operation=… count=… average_ms=… max_ms=…`；`GetHealth` proto 不变。
+
+切换事故（如实记录）：23:16 第一次切换的 exe 未设 `MAGIC_MARKET_SOURCE_REVISION`
+编译，`GetHealth.source_revision` 为空；23:24 补该环境变量重编（`option_env!`
+不会随环境变化自动重编，需 touch 源文件），23:25 因 pid 文件缺失 stop.ps1
+成为空操作，改用 `taskkill /PID` 后完成目录互换，23:26 启动成功（PID 93840）。
+备份 `bin.backup-eb1ea5a6`（上一版）与 `bin.backup-3a0d6120`（中间构建）。
+证据：`docs/evidence/2026-10-19-tdx-cache-pool-metrics/summary.json`。
+
+下一轮（已定）：`technical_bars` 换源。Baidu `finance.pae.baidu.com` 在 2026-10-19
+实测 337 成功 / 998 失败（HTTP 403 时好时坏），属可用性问题，换东财/腾讯日线或
+加 fallback provider。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与

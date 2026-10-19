@@ -1,0 +1,52 @@
+{
+  "change": "hash-verified block cache + tdx pool isolation + per-op metrics",
+  "source_revision": "1a2cfe1f3e487aeaf3cac3144cb467a9ef45e01a",
+  "binary_sha256": "8fcb1afdf34ef68816508fd41a661b445dc08085ef012d5bd4d1e51a789c1130",
+  "contract_sha256": "dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688",
+  "gates": {
+    "workspace_tests": {
+      "passed": 2306,
+      "failed": 0,
+      "ignored": 3,
+      "binaries": 266
+    },
+    "clippy_workspace": "clean (-D warnings)",
+    "rustdoc": "clean (-D warnings)",
+    "doctests": "ok",
+    "links": "ok",
+    "compliance": "ok"
+  },
+  "post_deploy_ms": {
+    "board_directory": {
+      "cold": 918.8,
+      "median_hit": 199.3,
+      "min_hit": 175.3
+    },
+    "board_constituents": {
+      "cold": 1536.6,
+      "median_hit": 287.8,
+      "min_hit": 252.5
+    },
+    "concept_hits": {
+      "cold": 1487.2,
+      "median_hit": 220.4,
+      "min_hit": 201.2
+    },
+    "board_memberships_eastmoney": {
+      "median": 963.3
+    },
+    "security_profiles": {
+      "median": 1362.2
+    },
+    "realtime_quotes": {
+      "median": 59.9
+    }
+  },
+  "previous_build_ms": {
+    "board_directory": "880-1113",
+    "board_constituents": "1477-1602",
+    "concept_hits": "1370-1606"
+  },
+  "per_op_metrics_log": "target=grpc_metrics event=query_metrics (60 s cadence, e.g. 2026-10-19T15:27:16Z and 15:28:16Z)",
+  "deploy_note": "first cutover binary was built without MAGIC_MARKET_SOURCE_REVISION and reported an empty revision; rebuilt with the env var and swapped again at 23:26 +08:00"
+}
