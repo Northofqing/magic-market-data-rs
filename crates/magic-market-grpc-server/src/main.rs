@@ -9,7 +9,7 @@ mod observability;
 
 use std::sync::Arc;
 
-use app::GrpcApplication;
+use app::{GrpcApplication, TDX_CONCURRENCY_LIMIT};
 use auth::BearerAuth;
 use config::ServerConfig;
 use events::EventHub;
@@ -43,6 +43,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config.blocking_deadline,
         Some(Arc::new(event_hub.clone())),
     )?;
+
+    // Side-channel latency attribution: per-operation counters every minute on
+    // the structured log lane (`event=query_metrics`). GetHealth stays a frozen
+    // contract and carries only the global counters.
+    {
+        let metrics_application = application.clone();
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(std::time::Duration::from_secs(60));
+            ticker.tick().await;
+            loop {
+                ticker.tick().await;
+                metrics_application.log_operation_metrics();
+            }
+        });
+    }
 
     let system = v1::system_service_server::SystemServiceServer::new(application.clone())
         .max_decoding_message_size(config.max_decoding_bytes)
@@ -99,12 +114,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "grpc_server",
         "server_started",
         format_args!(
-            "bind={} tls={} reflection={} unary_concurrency={} blocking_concurrency={} blocking_deadline_ms={}",
+            "bind={} tls={} reflection={} unary_concurrency={} blocking_concurrency={} tdx_concurrency={} blocking_deadline_ms={}",
             config.bind,
             tls_enabled,
             config.reflection,
             config.unary_concurrency,
             config.blocking_concurrency,
+            TDX_CONCURRENCY_LIMIT,
             config.blocking_deadline.as_millis()
         ),
     );

@@ -34,6 +34,20 @@
   盘中实测目录 3.4–4.9 s 并出现 60 s 级长尾）。板块文件的分片级建连/读/写
   超时与 provider_timeout（60 s）解耦为 5 s。证据见
   `docs/evidence/2026-10-19-tdx-board-single-connection/`。
+- 源哈希缓存（2026-10-19 晚，同一构建）：每次调用把缓存里的源哈希带进那条
+  下载连接，第一条 meta 的哈希与之一致就直接返回已解析快照（目录 0.88–1.11 s
+  → 约 0.2–0.3 s，仅一次 meta 往返），哈希变化或缓存缺失则在同一连接上继续
+  全量下载，不额外建连；meta 校验失败按原样报错（fail-closed，不用旧数据兜底）。
+  缓存只保存至多三个板块文件的解析记录（约 3 MB），不参与 `observed_at` /
+  `batch_id` 证据生成——证据仍由每次请求现场组装。
+- 并发隔离（2026-10-19 晚）：板块三族与 F10（`security_profiles`）改用独立
+  许可池（`TDX_CONCURRENCY_LIMIT = 4`），不再与快 HTTP provider 争共享
+  blocking 池（8）；仍是 `try_acquire` fail-fast，第 5 个并发板块请求返回
+  `ResourceExhausted`（`tdx concurrency is exhausted`），不排队。
+  `BoardMemberships` 默认走 Eastmoney，留在共享池。
+- 延迟观测（2026-10-19 晚）：服务端每 60 s 在结构化日志输出
+  `target=grpc_metrics event=query_metrics operation=<name> count=… average_ms=…
+  max_ms=…`。`GetHealth` proto 与 `contract_sha256` 不变（per-op 计数不走合同）。
 
 ## 2. 有界实网证据（2026-10-15 批次）
 

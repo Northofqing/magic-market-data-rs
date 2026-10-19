@@ -20,6 +20,13 @@ use crate::observability::{QueryOutcome, RuntimeObservability};
 const ERROR_DETAIL_METADATA_KEY: &str = "magic-error-detail-bin";
 const MAX_PROVIDER_ATTEMPTS: usize = 16;
 
+/// TDX block-file and F10 families are the slow path (hundreds of ms to
+/// seconds per call against one shared upstream pool). They get their own
+/// small semaphore so they cannot starve fast HTTP providers out of the
+/// shared blocking pool. Sized from the 2026-10-19 measurements: four
+/// concurrent block-file downloads already contend at the TDX servers.
+pub(crate) const TDX_CONCURRENCY_LIMIT: usize = 4;
+
 /// Consecutive connect-class TDX hq failures that flip the channel degraded
 /// (Gate A 2026-10-15, tdx-hq-degraded D2).
 const HQ_DEGRADED_FAILURE_THRESHOLD: u32 = 3;
@@ -47,6 +54,7 @@ pub(crate) struct GrpcApplication<G> {
     maximum_payload_bytes: usize,
     unary: Arc<Semaphore>,
     blocking: Arc<Semaphore>,
+    tdx: Arc<Semaphore>,
     blocking_deadline: Duration,
     observability: Arc<RuntimeObservability>,
     unary_concurrency_limit: usize,
@@ -79,6 +87,7 @@ where
             maximum_payload_bytes,
             unary: Arc::new(Semaphore::new(unary_concurrency)),
             blocking: Arc::new(Semaphore::new(blocking_concurrency)),
+            tdx: Arc::new(Semaphore::new(TDX_CONCURRENCY_LIMIT)),
             blocking_deadline,
             observability: Arc::new(RuntimeObservability::new()),
             unary_concurrency_limit: unary_concurrency,
@@ -88,12 +97,32 @@ where
         })
     }
 
+    /// Emits per-operation counters on the structured log lane once a minute.
+    /// This is the latency-attribution side channel: `GetHealth` carries only
+    /// global counters because its proto is a frozen contract.
+    pub(crate) fn log_operation_metrics(&self) {
+        for (operation, count, total_micros, max_micros) in self.observability.operation_metrics() {
+            logging::event(
+                Level::Info,
+                "grpc_metrics",
+                "query_metrics",
+                format_args!(
+                    "operation={} count={} average_ms={:.1} max_ms={:.1}",
+                    operation.as_str(),
+                    count,
+                    total_micros as f64 / count as f64 / 1000.0,
+                    max_micros as f64 / 1000.0
+                ),
+            );
+        }
+    }
+
     async fn query(
         &self,
         operation: Operation,
         request: Request<v1::QueryRequest>,
     ) -> Result<Response<v1::QueryResponse>, Status> {
-        let observation = self.observability.observe_query();
+        let observation = self.observability.observe_query(operation);
         let result = self.query_inner(operation, request).await;
         let outcome = match result.as_ref().err().map(Status::code) {
             None => QueryOutcome::Succeeded,
@@ -141,11 +170,21 @@ where
             .clone()
             .try_acquire_owned()
             .map_err(|_| Status::resource_exhausted("unary concurrency is exhausted"))?;
-        let blocking_permit = self
-            .blocking
-            .clone()
-            .try_acquire_owned()
-            .map_err(|_| Status::resource_exhausted("blocking concurrency is exhausted"))?;
+        // TDX block-file/F10 families draw from their own small pool; every
+        // other operation keeps the shared blocking pool. Both stay fail-fast
+        // (try_acquire), preserving the existing ResourceExhausted contract
+        // instead of turning bursts into unbounded queueing.
+        let pool_permit = if operation_uses_tdx_pool(operation) {
+            self.tdx
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| Status::resource_exhausted("tdx concurrency is exhausted"))?
+        } else {
+            self.blocking
+                .clone()
+                .try_acquire_owned()
+                .map_err(|_| Status::resource_exhausted("blocking concurrency is exhausted"))?
+        };
         let gateway = self.gateway.clone();
         let request_id = context.request_id;
         let task = tokio::task::spawn_blocking(move || {
@@ -153,7 +192,7 @@ where
             // blocking permit with the worker so abandoned work remains
             // bounded, while the request-scoped unary permit is released as
             // soon as the client-facing deadline expires.
-            let _blocking_permit = blocking_permit;
+            let _pool_permit = pool_permit;
             gateway.execute(command)
         });
         let result = tokio::time::timeout(self.blocking_deadline, task)
@@ -559,6 +598,20 @@ where
             build_identity: Some(build_identity().clone()),
         }))
     }
+}
+
+/// Operations served exclusively from the TDX block-file / F10 families.
+/// `BoardMemberships` stays in the shared pool because its default route is
+/// Eastmoney (fast); only an explicit `preferred_provider=Tdx` takes the slow
+/// path there, and that single route does not justify shrinking its pool.
+fn operation_uses_tdx_pool(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::BoardDirectory
+            | Operation::BoardConstituents
+            | Operation::ConceptHits
+            | Operation::SecurityProfiles
+    )
 }
 
 fn build_identity() -> &'static v1::BuildIdentity {
@@ -1423,6 +1476,26 @@ mod tests {
             }),
             allow_unadmitted: false,
         })
+    }
+
+    #[test]
+    fn tdx_pool_covers_the_slow_tdx_families_only() {
+        for operation in [
+            Operation::BoardDirectory,
+            Operation::BoardConstituents,
+            Operation::ConceptHits,
+            Operation::SecurityProfiles,
+        ] {
+            assert!(operation_uses_tdx_pool(operation));
+        }
+        for operation in [
+            Operation::RealtimeQuotes,
+            Operation::HistoricalBars,
+            Operation::GlobalNews,
+            Operation::BoardMemberships,
+        ] {
+            assert!(!operation_uses_tdx_pool(operation));
+        }
     }
 
     #[test]

@@ -14,6 +14,7 @@
 //! | 逐笔成交 | **禁用** | 板块无买卖方向 |
 //! | 实时行情 | 允许 | 单次查询，量小 |
 
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use crate::error::{Result, TdxError};
@@ -50,6 +51,47 @@ fn validate_block_meta(filename: &str, meta: &BlockInfoMeta) -> Result<()> {
         )));
     }
     Ok(())
+}
+
+/// Source-hash verified cache of one parsed block file.
+///
+/// Keyed by filename; a hit requires the freshly fetched metadata hash to
+/// equal the cached hash. A changed upstream file is always re-downloaded and
+/// re-validated, and a failed metadata check fails the request closed — the
+/// cache never substitutes stale records for a failed source check.
+struct BlockFileCache {
+    entries: Mutex<HashMap<String, CachedBlockFile>>,
+}
+
+struct CachedBlockFile {
+    hash: String,
+    snapshot: BlockFileSnapshot,
+}
+
+impl BlockFileCache {
+    fn new() -> Self {
+        Self {
+            entries: Mutex::new(HashMap::new()),
+        }
+    }
+
+    fn current(&self, filename: &str) -> Option<(String, BlockFileSnapshot)> {
+        let entries = crate::sync::lock_recover(&self.entries, "block file cache");
+        entries
+            .get(filename)
+            .map(|cached| (cached.hash.clone(), cached.snapshot.clone()))
+    }
+
+    fn store(&self, filename: &str, snapshot: &BlockFileSnapshot) {
+        let mut entries = crate::sync::lock_recover(&self.entries, "block file cache");
+        entries.insert(
+            filename.to_owned(),
+            CachedBlockFile {
+                hash: snapshot.hash.clone(),
+                snapshot: snapshot.clone(),
+            },
+        );
+    }
 }
 
 fn stable_block_snapshot(
@@ -100,6 +142,7 @@ struct KlineLimit {
 /// 内置板块查询限制，不暴露分时/逐笔等高频接口。
 pub struct TdxBlockClient {
     client: Mutex<TdxDirectClient>,
+    cache: BlockFileCache,
 }
 
 impl TdxBlockClient {
@@ -111,6 +154,7 @@ impl TdxBlockClient {
     pub fn new(ip: &str, port: u16, timeout: f64) -> Self {
         Self {
             client: Mutex::new(TdxDirectClient::new(ip, port, timeout)),
+            cache: BlockFileCache::new(),
         }
     }
 
@@ -123,6 +167,7 @@ impl TdxBlockClient {
     pub fn with_servers(servers: &[(String, u16)], timeout: f64) -> Result<Self> {
         Ok(Self {
             client: Mutex::new(TdxDirectClient::with_servers(servers, timeout)?),
+            cache: BlockFileCache::new(),
         })
     }
 
@@ -268,14 +313,32 @@ impl TdxBlockClient {
                 "unsupported TDX block file {block_file:?}"
             )));
         }
-        let client = crate::sync::lock(&self.client, "block client")?;
-        let (before, bytes, after) = client.download_stable_block_file(
-            block_file,
-            BLOCK_DOWNLOAD_CHUNK_SIZE,
-            MAX_BLOCK_FILE_SIZE,
-        )?;
+        // 2026-10-19: the cached hash rides along into the download connection,
+        // so an unchanged file costs exactly one metadata round trip (no second
+        // connection, no second handshake) and a changed or missing file costs
+        // the same single-connection hash-stable download as before.
+        let cached = self.cache.current(block_file);
+        let downloaded = {
+            let client = crate::sync::lock(&self.client, "block client")?;
+            client.download_stable_block_file(
+                block_file,
+                BLOCK_DOWNLOAD_CHUNK_SIZE,
+                MAX_BLOCK_FILE_SIZE,
+                cached.as_ref().map(|(hash, _)| hash.as_str()),
+            )?
+        };
+        let Some((before, bytes, after)) = downloaded else {
+            let (_, snapshot) = cached.ok_or_else(|| {
+                TdxError::InvalidData(format!(
+                    "TDX block file {block_file} reported an unchanged hash without a cached snapshot"
+                ))
+            })?;
+            return Ok(snapshot);
+        };
         validate_block_meta(block_file, &before)?;
-        stable_block_snapshot(block_file, before, bytes, after)
+        let snapshot = stable_block_snapshot(block_file, before, bytes, after)?;
+        self.cache.store(block_file, &snapshot);
+        Ok(snapshot)
     }
 
     /// 获取行业板块列表 (block_fg.dat)
@@ -334,6 +397,27 @@ mod tests {
             size: u32::try_from(size).unwrap(),
             hash_value: std::iter::repeat_n(hash_byte, 64).collect(),
         }
+    }
+
+    #[test]
+    fn cache_hits_only_on_an_exact_source_hash() {
+        let cache = BlockFileCache::new();
+        assert!(cache.current("block_fg.dat").is_none());
+        let snapshot = BlockFileSnapshot {
+            filename: "block_fg.dat".into(),
+            hash: "a".repeat(64),
+            records: vec![BlockRecord {
+                blockname: "Power".into(),
+                block_type: 2,
+                code_index: 1,
+                code: "600396".into(),
+            }],
+        };
+        cache.store("block_fg.dat", &snapshot);
+        let (hash, hit) = cache.current("block_fg.dat").expect("cached snapshot");
+        assert_eq!(hash, snapshot.hash);
+        assert_eq!(hit.records.len(), 1);
+        assert!(cache.current("block_gn.dat").is_none());
     }
 
     #[test]

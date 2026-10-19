@@ -523,7 +523,8 @@ impl TdxDirectClient {
         block_file: &str,
         chunk_size: u32,
         max_size: u32,
-    ) -> Result<(BlockInfoMeta, Vec<u8>, BlockInfoMeta)> {
+        cached_hash: Option<&str>,
+    ) -> Result<Option<(BlockInfoMeta, Vec<u8>, BlockInfoMeta)>> {
         if chunk_size == 0 || max_size == 0 {
             return Err(TdxError::InvalidData(
                 "TDX block download chunk and maximum sizes must be positive".into(),
@@ -535,14 +536,26 @@ impl TdxDirectClient {
         // different servers' versions of the file.
         if self.fallback_servers.is_empty() {
             return self.download_stable_block_file_via(
-                &self.ip, self.port, block_file, chunk_size, max_size,
+                &self.ip,
+                self.port,
+                block_file,
+                chunk_size,
+                max_size,
+                cached_hash,
             );
         }
         let mut candidates = Vec::with_capacity(self.fallback_servers.len() + 1);
         candidates.push((self.ip.clone(), self.port));
         candidates.extend(self.fallback_servers.iter().cloned());
         crate::net::connection::with_failover(&candidates, |ip, port| {
-            self.download_stable_block_file_via(ip, port, block_file, chunk_size, max_size)
+            self.download_stable_block_file_via(
+                ip,
+                port,
+                block_file,
+                chunk_size,
+                max_size,
+                cached_hash,
+            )
         })
     }
 
@@ -553,7 +566,8 @@ impl TdxDirectClient {
         block_file: &str,
         chunk_size: u32,
         max_size: u32,
-    ) -> Result<(BlockInfoMeta, Vec<u8>, BlockInfoMeta)> {
+        cached_hash: Option<&str>,
+    ) -> Result<Option<(BlockInfoMeta, Vec<u8>, BlockInfoMeta)>> {
         let mut conn = TcpConnection::connect(ip, port, self.timeout)?;
         utils::perform_handshake(&mut conn)?;
 
@@ -566,6 +580,12 @@ impl TdxDirectClient {
                 "TDX block file {block_file} has invalid source size {}",
                 before.size
             )));
+        }
+        // 2026-10-19: an unchanged source hash, checked on the same connection
+        // that would carry the download, turns the request into one metadata
+        // round trip; the caller serves its parsed snapshot instead.
+        if cached_hash.is_some_and(|expected| before.hash_value == expected) {
+            return Ok(None);
         }
         let mut bytes = Vec::with_capacity(before.size as usize);
         let mut offset = 0u32;
@@ -592,7 +612,7 @@ impl TdxDirectClient {
             &mut conn,
             &Self::block_info_meta_packet(block_file),
         )?)?;
-        Ok((before, bytes, after))
+        Ok(Some((before, bytes, after)))
     }
 
     /// 获取并解析板块信息
