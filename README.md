@@ -219,6 +219,28 @@ gRPC op 61 返回 `complete=true`、两行、`phase=closed`、`source_at=null`�
 实测 337 成功 / 998 失败（HTTP 403 时好时坏），属可用性问题，换东财/腾讯日线或
 加 fallback provider。
 
+### 2026-10-20 部署记录：失败查询 seam 记录（op 61 可诊断性）
+
+2026-10-20 早盘 `CurrentAuctionObservations`（op 61）在 09:25–09:30 连续向 Mac 返回
+`FailedPrecondition / provider_response_invalid`（trailer 正确），但服务端该时段除每分钟
+11 行指标外没有任何失败记录；用同构造 mTLS 探针复现同一拒绝时 `provider_failure` 会正常
+落盘。为让失败不依赖臂级记录，共享 `query()` seam 现在为每个被拒查询落一条
+`event=query_failure`：reason/provider 取自调用方收到的同一 `magic-error-detail-bin`
+trailer，不写失败消息或 Provider 原文，`InvalidArgument`（调用方自有错误）不记。
+Provider 类失败因此保留两条记录（`provider_failure` + 新 seam），其余失败仍各一条。
+
+部署 `1c090cb`（合同与 `contract_sha256` 不变）：12:12:18 `stop.ps1` → `bin` →
+`bin.backup-8fcb1afd` → `bin.new` → `bin` → `start.ps1`，listener PID 57672。
+身份 0.2.0 / `1c090cb4…` / `dde8897c…` / `3260f774…`；bundle `2026-10-20.1` 已交付
+（取代 `2026-10-19.3`，public 仅版本串与身份块不同）。证据：
+`docs/evidence/2026-10-20-query-failure-log/`。
+
+同日竞价窗口诊断（修复未定）：op 61 live 阶段上游对全部 46 行都不给
+`auction_volume_ratio`（竞价量比），Mac 侧 P-02 因此 `valid_rows=0`；09:25–09:30 的
+`stage=final` 兜底又被服务端 `state contradicts the requested stage` 拒绝。已在本机
+布置 09:15–09:31 上游原始响应抓取（`C:\Users\13687\mmd_auction_capture.py`，计划任务
+`AuctionStageCapture`），用于确认上游切换到 final 的时刻。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与

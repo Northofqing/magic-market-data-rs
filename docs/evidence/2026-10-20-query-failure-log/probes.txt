@@ -1,0 +1,10 @@
+# 2026-10-20 04:12 UTC, mTLS + bearer, https://10.211.55.3:50051
+# 1) RealtimeQuotes
+batch_id=tencent-web:1792469567.089251300:quote
+complete=1
+observed_at=1792469567.089251300
+source_at=2026-10-20T12:05:31+08:00
+records=1
+
+# 2) CurrentAuctionObservations stage=live (expected rejection: upstream already final)
+CurrentAuctionObservations: http=0 grpc_status=9 grpc_message='provider response violated its contract'

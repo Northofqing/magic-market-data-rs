@@ -1,0 +1,2 @@
+ts=2026-10-20T04:12:47.7967381Z level=ERROR target=grpc_server event=provider_failure stage=provider_response_invalid request_id="probe-currentauctionobservations" operation=current_auction_observations provider="HithinkFinance" provider_reason="category=protocol"
+ts=2026-10-20T04:12:47.8180079Z level=ERROR target=grpc_server event=query_failure stage=provider_response_invalid request_id="probe-currentauctionobservations" operation=current_auction_observations code=FailedPrecondition provider="HithinkFinance"
