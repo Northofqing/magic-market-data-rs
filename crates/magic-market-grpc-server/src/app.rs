@@ -123,6 +123,12 @@ where
         request: Request<v1::QueryRequest>,
     ) -> Result<Response<v1::QueryResponse>, Status> {
         let observation = self.observability.observe_query(operation);
+        let request_id = request
+            .get_ref()
+            .context
+            .as_ref()
+            .map(|context| context.request_id.clone())
+            .unwrap_or_default();
         let result = self.query_inner(operation, request).await;
         let outcome = match result.as_ref().err().map(Status::code) {
             None => QueryOutcome::Succeeded,
@@ -131,6 +137,17 @@ where
             Some(_) => QueryOutcome::Failed,
         };
         observation.finish(outcome);
+        if let Err(status) = result.as_ref() {
+            // 2026-10-20 auction window: ten op 61 `provider_response_invalid`
+            // replies reached the client with a correctly encoded ErrorDetail
+            // trailer while the per-arm records below left no line at all in
+            // the server log. The seam is the one place every refusal passes
+            // through, so it records the fact even when an arm's own record is
+            // missing. Caller-owned `InvalidArgument` stays unlogged (BR-057).
+            if status.code() != Code::InvalidArgument {
+                log_query_failure(&request_id, operation, status);
+            }
+        }
         result
     }
 
@@ -839,6 +856,59 @@ fn service_failure_record(request_id: &str, operation: Operation, reason_code: &
         reason_code,
         safe_log_value(request_id, 128),
         operation.as_str(),
+    )
+}
+
+/// Records one seam-level `query_failure` for a refusal that carries an
+/// encoded [`v1::ErrorDetail`].
+///
+/// This is deliberately independent of the per-arm records: it reads the same
+/// trailer the caller receives, so the reason code always matches what the
+/// client sees, and it runs in the async wrapper every RPC shares. The record
+/// carries only closed vocabulary (gRPC code, reason code, operation, Provider
+/// name); the failure message never enters it (BR-057).
+fn log_query_failure(request_id: &str, operation: Operation, status: &Status) {
+    let (reason_code, provider) = status
+        .metadata()
+        .get_bin(ERROR_DETAIL_METADATA_KEY)
+        .and_then(|value| value.to_bytes().ok())
+        .and_then(|bytes| v1::ErrorDetail::decode(bytes.as_ref()).ok())
+        .map(|detail| (detail.reason_code, detail.provider))
+        .unwrap_or_default();
+    logging::event(
+        Level::Error,
+        "grpc_server",
+        "query_failure",
+        format_args!(
+            "{}",
+            query_failure_record(
+                request_id,
+                operation,
+                &reason_code,
+                status.code(),
+                &provider
+            )
+        ),
+    );
+}
+
+/// The exact body of a `query_failure` record.
+///
+/// Split from [`log_query_failure`] so the bounded shape is directly testable.
+fn query_failure_record(
+    request_id: &str,
+    operation: Operation,
+    reason_code: &str,
+    code: Code,
+    provider: &str,
+) -> String {
+    format!(
+        "stage={} request_id={:?} operation={} code={:?} provider={:?}",
+        safe_log_value(reason_code, 64),
+        safe_log_value(request_id, 128),
+        operation.as_str(),
+        code,
+        safe_log_value(provider, 64),
     )
 }
 
@@ -2050,6 +2120,68 @@ mod tests {
             service_failure_record("ab\r\ncd", Operation::GlobalNews, "internal"),
             "stage=internal request_id=\"abcd\" operation=global_news"
         );
+    }
+
+    #[test]
+    fn query_failure_record_carries_closed_vocabulary_only() {
+        assert_eq!(
+            query_failure_record(
+                "request-61",
+                Operation::CurrentAuctionObservations,
+                "provider_response_invalid",
+                Code::FailedPrecondition,
+                "HithinkFinance",
+            ),
+            "stage=provider_response_invalid request_id=\"request-61\" operation=current_auction_observations code=FailedPrecondition provider=\"HithinkFinance\""
+        );
+        // The request ID is caller-supplied, so it is bounded and stripped of
+        // control characters like every other logged identity.
+        assert_eq!(
+            query_failure_record(
+                "ab\r\ncd",
+                Operation::GlobalNews,
+                "internal",
+                Code::Internal,
+                "",
+            ),
+            "stage=internal request_id=\"abcd\" operation=global_news code=Internal provider=\"<empty>\""
+        );
+    }
+
+    #[test]
+    fn query_failure_reason_and_provider_match_the_caller_visible_trailer() {
+        let status = status_from_error(
+            "request-61",
+            Operation::CurrentAuctionObservations,
+            ServiceError::ProviderFailure {
+                operation: Operation::CurrentAuctionObservations,
+                provider: "HithinkFinance".to_owned(),
+                kind: ProviderFailureKind::ResponseInvalid,
+                provider_reason: "category=protocol".to_owned(),
+            },
+        );
+        let detail = v1::ErrorDetail::decode(
+            status
+                .metadata()
+                .get_bin(ERROR_DETAIL_METADATA_KEY)
+                .unwrap()
+                .to_bytes()
+                .unwrap(),
+        )
+        .unwrap();
+        let record = query_failure_record(
+            "request-61",
+            Operation::CurrentAuctionObservations,
+            &detail.reason_code,
+            status.code(),
+            &detail.provider,
+        );
+        assert!(record.contains("stage=provider_response_invalid"));
+        assert!(record.contains("operation=current_auction_observations"));
+        assert!(record.contains("code=FailedPrecondition"));
+        assert!(record.contains("provider=\"HithinkFinance\""));
+        // BR-057: Provider-authored reason text never enters the record.
+        assert!(!record.contains("category=protocol"));
     }
 
     #[test]
