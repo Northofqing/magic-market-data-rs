@@ -535,6 +535,16 @@ Windows Agent 只启动同目录 `magic-market-monitor-server.exe`，并从同�
 - `BoardMemberships` 自 2026-10-18 起有第二个来源 `Eastmoney`：按个股页 `f127/f129/f128`
   返回 `eastmoney:industry|concept|region:<名称>`，必须 `preferred_provider=Eastmoney`；
   空值仍走 Tdx；1..=50 只沪深 A 股；无 `source_at`；北交所显式 Unsupported。
+- `BoardConstituents` 自 2026-10-21 起有第二个来源 `Eastmoney`：请求
+  `{"board_code":"BK1512","limit":100}`，`board_code` 必须是东财 `BK####`（大小写不敏感，
+  可带 `eastmoney:` 前缀），`limit` 为 1..=4000 的源顺序前缀；**必须
+  `preferred_provider=Eastmoney`**，默认仍路由 Tdx（`tdx:<category>:<name>` 旧口径不变），
+  漏传得到指名错误而不是静默换源。返回 `magic.market.board_membership` 记录：
+  `board_code=BK####`、`board_name=<板块名>`、`category=Unknown`（BK 码不携带类别，
+  需要类别时用 `BoardFlows(category)` 的 BK 集合映射）、`source_at` 为空、
+  证据看 `batch_id`。分页 100，页间 `total` 必须恒定；短读、重复、总数漂移整单失败。
+  见[东财板块成分股](eastmoney-board-constituents.md)与
+  [Gate A 设计](2026-10-21-eastmoney-board-constituents-gate-a-design.md)。
 - `MoneyFlows`、`FundFlowSeries` 已绑定东财公开资金流正式合同，`TechnicalBars` 已绑定
   Baidu 未复权源技术日线正式合同；`PostCloseFlows` 已绑定东财当前交易日 15:35 后的
   本地观察快照；`FuturesDelivery` 已绑定 CFFEX 官方固定交割日历，Baidu
