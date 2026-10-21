@@ -2684,8 +2684,8 @@ mod ths_strong_reasons_public_contract;
 #[path = "grpc_ths_limit_pools_query_tests.rs"]
 mod ths_upper_limit_pool_public_contract;
 
-#[path = "grpc_baidu_technical_bars_query_tests.rs"]
-mod baidu_technical_bars_public_contract;
+#[path = "grpc_tencent_technical_bars_query_tests.rs"]
+mod tencent_technical_bars_public_contract;
 
 #[path = "grpc_hkex_northbound_query_tests.rs"]
 mod hkex_northbound_public_contract;

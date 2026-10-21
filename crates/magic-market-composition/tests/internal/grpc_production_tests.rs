@@ -1197,7 +1197,7 @@ fn production_registry_exposes_every_new_provider_parity_registration() {
         (Operation::FundFlowSeries, "Eastmoney"),
         (Operation::MoneyFlows, "Eastmoney"),
         (Operation::PostCloseFlows, "Eastmoney"),
-        (Operation::TechnicalBars, "Baidu"),
+        (Operation::TechnicalBars, "Tencent"),
         (Operation::OutcomeDailyBars, "Tdx"),
         (Operation::T0Evidence, "Tdx"),
         (Operation::RealtimeQuotes, "Tdx"),
@@ -2137,7 +2137,7 @@ fn coded_tdx_connectivity_errors_are_retryable_provider_outages() {
 #[test]
 fn diagnostics_require_opt_in_and_exact_schema_while_absent_families_stay_blocked() {
     let registry = production_operation_registry(Duration::from_secs(1), 4096).unwrap();
-    let technical = command_for(Operation::TechnicalBars, "wrong.schema", Some("Baidu"));
+    let technical = command_for(Operation::TechnicalBars, "wrong.schema", Some("Tencent"));
     assert!(matches!(
         registry.execute(technical),
         Err(ServiceError::InvalidRequest(_))

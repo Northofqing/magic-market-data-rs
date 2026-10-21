@@ -546,7 +546,7 @@ Windows Agent 只启动同目录 `magic-market-monitor-server.exe`，并从同�
   见[东财板块成分股](eastmoney-board-constituents.md)与
   [Gate A 设计](2026-10-21-eastmoney-board-constituents-gate-a-design.md)。
 - `MoneyFlows`、`FundFlowSeries` 已绑定东财公开资金流正式合同，`TechnicalBars` 已绑定
-  Baidu 未复权源技术日线正式合同；`PostCloseFlows` 已绑定东财当前交易日 15:35 后的
+  Tencent 未复权日线正式合同（复用 HistoricalBars 的已验证 `fqkline` 家族；源不提供 MA5/10/20，记录中该三项为 null；2026-10-21 之前走 Baidu，实测 1335 次调用 998 次失败于 HTTP 403）；`PostCloseFlows` 已绑定东财当前交易日 15:35 后的
   本地观察快照；`FuturesDelivery` 已绑定 CFFEX 官方固定交割日历，Baidu
   `HistoricalBars`、`MarketRankings` 仍登记显式 opt-in 诊断 handler；
   EMQuant `HistoricalBars` 已绑定沪深股票显式区间的完成日线生产合同；其 Quote、日内 K、

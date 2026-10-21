@@ -2097,25 +2097,25 @@ fn money_flow_query_result(
     })
 }
 
-fn register_baidu_technical_bars_client(
+fn register_tencent_technical_bars_client(
     registry: &mut OperationRegistry,
-    baidu: BaiduClient,
+    client: TencentClient,
     maximum_payload_bytes: usize,
 ) -> Result<(), ProductionRegistryError> {
     registry.register_handler(
         admitted(
             Operation::TechnicalBars,
-            "Baidu",
-            "one A-share equity; bounded source-supplied unadjusted daily OHLCV/amount and optional MA5/10/20 without an adjusted-continuity claim",
+            TENCENT_PROVIDER,
+            "one A-share equity; bounded trailing unadjusted daily OHLCV/amount reusing the admitted Tencent bar family, without a moving-average claim",
         ),
         move |command| {
             execute_typed(
                 command,
                 TECHNICAL_BARS_REQUEST_SCHEMA,
                 TECHNICAL_BARS_RECORD_SCHEMA,
-                "Baidu",
+                TENCENT_PROVIDER,
                 maximum_payload_bytes,
-                |request: &BarsRequest| baidu.technical_bars(request),
+                |request: &BarsRequest| client.technical_bars(request),
             )
         },
     )?;
@@ -2127,8 +2127,8 @@ fn register_additional_providers(
     provider_timeout: Duration,
     maximum_payload_bytes: usize,
 ) -> Result<(), ProductionRegistryError> {
-    let baidu = BaiduClient::with_timeout(provider_timeout)?;
-    register_baidu_technical_bars_client(registry, baidu, maximum_payload_bytes)?;
+    let tencent_bars = TencentClient::with_timeout(provider_timeout)?;
+    register_tencent_technical_bars_client(registry, tencent_bars, maximum_payload_bytes)?;
 
     let jin10 = Jin10Client::with_timeout(provider_timeout)?;
     let calendar = jin10.clone();

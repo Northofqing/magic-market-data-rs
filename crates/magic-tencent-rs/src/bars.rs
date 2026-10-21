@@ -1,7 +1,7 @@
 use crate::{now, validate_instruments, TencentClient, TencentError};
 use magic_market_core::{
     Adjustment, Bar, BarInterval, BarsRequest, DataBatch, HistoricalBars, Money, Price, ProviderId,
-    Quantity,
+    Quantity, SourceEvidence, TechnicalBar, TechnicalBarsProvider,
 };
 use serde_json::Value;
 use std::collections::HashSet;
@@ -266,6 +266,51 @@ impl HistoricalBars for TencentClient {
             request.instrument(),
             &observed_at,
         )
+    }
+}
+
+impl TechnicalBarsProvider for TencentClient {
+    type Error = TencentError;
+
+    /// Technical bars reuse the admitted historical-bars family verbatim.
+    ///
+    /// Tencent publishes no moving averages, so `ma5`/`ma10`/`ma20` stay
+    /// `None`; the retired Baidu arm supplied them opportunistically. 2026-10-19
+    /// measured Baidu failing 998 of 1335 calls (HTTP 403), so the route moved
+    /// to the source that already backs `HistoricalBars`.
+    fn technical_bars(
+        &self,
+        request: &BarsRequest,
+    ) -> Result<DataBatch<TechnicalBar>, Self::Error> {
+        let bars = self.historical_bars(request)?;
+        let provenance = bars.provenance().clone();
+        let batch_id = provenance.batch_id().ok_or_else(|| {
+            TencentError::Protocol("Tencent bar batch carries no batch identifier".into())
+        })?;
+        let evidence = SourceEvidence::new(
+            ProviderId::Tencent,
+            provenance.fetched_at().to_owned(),
+            batch_id.to_owned(),
+        )?;
+        let evidence = match provenance.source_at() {
+            Some(source_at) => evidence.with_source_at(source_at)?,
+            None => evidence,
+        };
+        let records = bars
+            .records()
+            .iter()
+            .cloned()
+            .map(|bar| TechnicalBar::new(bar, None, None, None, evidence.clone()))
+            .collect::<Result<Vec<_>, _>>()?;
+        if bars.quality().is_complete() {
+            Ok(DataBatch::strict(records, provenance))
+        } else {
+            Ok(DataBatch::best_effort(
+                records,
+                provenance,
+                bars.quality().issues().to_vec(),
+            )?)
+        }
     }
 }
 
