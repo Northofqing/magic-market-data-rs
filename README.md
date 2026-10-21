@@ -241,6 +241,30 @@ Provider 类失败因此保留两条记录（`provider_failure` + 新 seam），
 布置 09:15–09:31 上游原始响应抓取（`C:\Users\13687\mmd_auction_capture.py`，计划任务
 `AuctionStageCapture`），用于确认上游切换到 final 的时刻。
 
+### 2026-10-21 部署记录：BoardConstituents 东财 BK 成分股
+
+2026-10-21 下午为 Mac 侧补齐「按东财板块代码取成分股」：`BoardConstituents`（op 28）
+新增 Eastmoney 臂，输入 `BK####`（大小写不敏感，可带 `eastmoney:` 前缀），返回
+`board_code=BK####` / `board_name=<板块名>` / `category=Unknown` 的记录，
+`provider=Eastmoney`、`source_at=null`。合同零变化（op 号、request schema 与
+`magic.market.board_membership` 记录 schema 均不变），`contract_sha256` 仍为
+`dde8897c…`。默认 provider 用 `set_default_provider` 显式钉在 `Tdx`（`tdx:` 旧调用方
+不受影响）；BK 调用必须带 `preferred_provider=Eastmoney`，漏传会得到指名错误。
+`category` 不由服务端猜测（BK 码不带类别），需要类别的客户端用 `BoardFlows` 的 BK 集合映射。
+
+部署 `d75f09d`（含特性提交 `77ca0bf` 与默认路由钉定）：`stop.ps1` → `bin` →
+`bin.backup-8d3ad640` → 新二进制 → `start.ps1`，listener PID 48948。身份 0.2.0 /
+`d75f09de9e407e68140346bb1c7de788c2e5b604` / `dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688` /
+`0ee33203fa477a0bedf6cac91d807db3d97e4aaa34aee01067ee63c6a4459ce2`。线上验证：
+`BoardConstituents(BK1512, preferred_provider=Eastmoney)` 返回 11 只成分股
+（`complete=1`、`batch=eastmoney-web:board-constituents:…`）；
+`BoardConstituents(tdx:industry:融资融券)` 不传 provider 仍路由 `Tdx`；
+`BK9999` 返回 `InvalidArgument`。设计与准入证据：
+`docs/integrations/2026-10-21-eastmoney-board-constituents-gate-a-design.md`、
+`docs/integrations/eastmoney-board-constituents.md`、
+`docs/evidence/2026-10-21-eastmoney-board-constituents/`。回滚配方：`stop.ps1` →
+`bin` 与 `bin.backup-8d3ad640` 互换 → `start.ps1`。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
