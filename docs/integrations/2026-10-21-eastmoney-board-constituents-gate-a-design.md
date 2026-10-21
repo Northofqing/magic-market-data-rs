@@ -31,8 +31,10 @@ provider 必须是 `Eastmoney`。现状：
   `min(total, limit)` 为止；短读、跨页重复、total 漂移一律整单失败。
   `limit` 是「源顺序前缀」，不是「整块板」，与 TDX 臂的 `.take(limit)` 同义。
 - **D6 上限**：`limit <= 4000`；最大真实板块（融资融券 BK0596，3886 只）在界内。
-- **D7 路由**：`preferred_provider=Eastmoney` 显式选择。默认 provider 保持 TDX，
-  既有 `tdx:` 调用方不受影响。服务端把「显式 Eastmoney 的 BoardConstituents」
+- **D7 路由**：`preferred_provider=Eastmoney` 显式选择。默认 provider 用
+  `set_default_provider(BoardConstituents, "Tdx")` **显式钉住**，不依赖注册顺序，
+  既有 `tdx:` 调用方不受影响；漏传 provider 的 BK 请求会得到指名的
+  `InvalidArgument`，而不是被静默路由。服务端把「显式 Eastmoney 的 BoardConstituents」
   从 TDX 专用池移到共享 blocking 池（它是一次快速 HTTP 读取，不是 block 文件读取）。
 - **D8 来源时刻**：`clist` 每行 `f124` 是各自个股的行情时间，不是批次原子时刻，
   记录只带 provider + observed_at + batch_id，`source_at` 缺失（与 Eastmoney

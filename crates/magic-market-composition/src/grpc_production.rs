@@ -2775,6 +2775,10 @@ fn register_tdx_boards_client(
             )
         },
     )?;
+    // Pin the default route to TDX so a caller that omits preferred_provider
+    // keeps the pre-2026-10-21 behaviour; Eastmoney BK#### callers must ask for
+    // it explicitly. Registration order alone must not decide this.
+    registry.set_default_provider(Operation::BoardConstituents, "Tdx")?;
     Ok(())
 }
 

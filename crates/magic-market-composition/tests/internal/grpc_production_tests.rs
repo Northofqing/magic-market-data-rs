@@ -1072,6 +1072,10 @@ fn production_registry_is_exhaustive_and_only_enables_evidence_backed_operations
         registry.default_provider(Operation::GlobalNews),
         Some("WallstreetCn")
     );
+    assert_eq!(
+        registry.default_provider(Operation::BoardConstituents),
+        Some("Tdx")
+    );
     let quote = registry
         .capabilities()
         .into_iter()
