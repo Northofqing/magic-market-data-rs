@@ -173,6 +173,10 @@ where
             self.maximum_payload_bytes,
         )
         .map_err(|error| status_from_error(&context.request_id, operation, error))?;
+        // An explicit Eastmoney board-constituent route is a fast HTTP family,
+        // not a TDX block-file read, so it must not consume the small TDX pool.
+        let eastmoney_board_constituents =
+            operation == Operation::BoardConstituents && request.preferred_provider == "Eastmoney";
         let command = QueryCommand::new(
             context.request_id.clone(),
             operation,
@@ -191,7 +195,7 @@ where
         // other operation keeps the shared blocking pool. Both stay fail-fast
         // (try_acquire), preserving the existing ResourceExhausted contract
         // instead of turning bursts into unbounded queueing.
-        let pool_permit = if operation_uses_tdx_pool(operation) {
+        let pool_permit = if operation_uses_tdx_pool(operation) && !eastmoney_board_constituents {
             self.tdx
                 .clone()
                 .try_acquire_owned()

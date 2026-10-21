@@ -1,0 +1,1 @@
+Error: InvalidRequest("Eastmoney board constituents accept an Eastmoney BK#### board code, not a tdx:<category>:<name> code; got \"tdx:industry:融资融券\"")

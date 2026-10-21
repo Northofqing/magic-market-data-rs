@@ -324,8 +324,10 @@ separately admitted.
 
 Board identity is `tdx:industry:<blockname>` for `block_fg.dat` boards and
 `tdx:concept:<blockname>` for `block_gn.dat` boards; display name is the exact block
-name. `BoardConstituents` accepts only these two identity prefixes; Region, Unknown,
-and index identities are rejected. `BoardDirectory` serves the Industry and Concept
+name. The TDX arm of `BoardConstituents` accepts only these two identity prefixes; Region,
+Unknown, and index identities are rejected there. The Eastmoney arm accepts only
+`BK####` codes and serves `category=Unknown` with no source time
+(`docs/integrations/eastmoney-board-constituents.md`). `BoardDirectory` serves the Industry and Concept
 families with per-board member counts; Region and Unknown categories are rejected.
 Names are never fuzzily classified as Region, Industry, or Concept. All records carry
 `ProviderId::Tdx`, the same local observed time and a batch ID of

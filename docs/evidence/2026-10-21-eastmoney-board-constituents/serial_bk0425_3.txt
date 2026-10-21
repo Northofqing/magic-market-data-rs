@@ -1,0 +1,12 @@
+elapsed_ms=1036 records=68 complete=true issues=[]
+  code=600170 exchange=Shanghai board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=600820 exchange=Shanghai board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=600853 exchange=Shanghai board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=601390 exchange=Shanghai board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=601618 exchange=Shanghai board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=601668 exchange=Shanghai board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=002060 exchange=Shenzhen board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=002062 exchange=Shenzhen board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=002307 exchange=Shenzhen board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+  code=002586 exchange=Shenzhen board_code=BK0425 board_name=工程建设 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569946354
+last code=000090

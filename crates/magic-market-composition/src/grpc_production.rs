@@ -3035,6 +3035,27 @@ fn register_eastmoney_client(
             )
         },
     )?;
+    let board_constituents = client.clone();
+    registry.register_handler(
+        admitted(
+            Operation::BoardConstituents,
+            "Eastmoney",
+            "Eastmoney board constituents for one exact BK#### board code; source-ordered prefix bounded by limit (<=4000); category not source-proven (Unknown); no atomic source time",
+        ),
+        move |command| {
+            let request: BoardConstituentRequest =
+                decode_request(&command, BOARD_CONSTITUENTS_REQUEST_SCHEMA)?;
+            let batch = board_constituents
+                .board_constituents(&request)
+                .map_err(|error| map_eastmoney_error(Operation::BoardConstituents, &error))?;
+            provider_query_result(
+                batch,
+                "Eastmoney",
+                BOARD_MEMBERSHIP_RECORD_SCHEMA,
+                maximum_payload_bytes,
+            )
+        },
+    )?;
     let money_flows = client.clone();
     registry.register_handler(
         admitted(

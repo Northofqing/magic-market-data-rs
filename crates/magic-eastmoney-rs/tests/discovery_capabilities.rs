@@ -19,7 +19,7 @@ fn advertises_only_proved_market_discovery() {
             dragon_tiger_discovery: true,
             board_directory: false,
             board_memberships: false,
-            board_constituents: false,
+            board_constituents: true,
         }
     );
     let research = EastmoneyClient::research_capabilities();

@@ -1,0 +1,12 @@
+elapsed_ms=3051 records=300 complete=true issues=[]
+  code=000768 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=000963 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=002236 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=002415 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=002475 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=002736 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=300033 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=300059 exchange=Shenzhen board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=600009 exchange=Shanghai board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+  code=600015 exchange=Shanghai board_code=BK0500 board_name=HS300_ category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569951327
+last code=002294

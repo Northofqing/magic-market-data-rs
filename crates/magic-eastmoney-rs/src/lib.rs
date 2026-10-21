@@ -5,6 +5,7 @@
 //! never reads cookies or account data, never impersonates Choice/EMQuant, and
 //! advertises only families backed by strict parsers and probes.
 
+mod board_constituents;
 mod board_flow;
 mod board_memberships;
 mod capital;
@@ -37,6 +38,7 @@ use magic_market_core::{
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+pub use board_constituents::BOARD_CONSTITUENTS_EASTMONEY_ADMITTED;
 pub use error::EastmoneyError;
 pub use fund_flow::PUBLIC_FUND_FLOW_ADMITTED;
 pub use market_rankings::{
@@ -193,7 +195,7 @@ impl EastmoneyClient {
             dragon_tiger_discovery: true,
             board_directory: false,
             board_memberships: false,
-            board_constituents: false,
+            board_constituents: true,
         }
     }
 

@@ -1,0 +1,12 @@
+elapsed_ms=1038 records=11 complete=true issues=[]
+  code=002714 exchange=Shenzhen board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=300498 exchange=Shenzhen board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=002157 exchange=Shenzhen board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=600975 exchange=Shanghai board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=000735 exchange=Shenzhen board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=603477 exchange=Shanghai board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=002124 exchange=Shenzhen board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=001201 exchange=Shenzhen board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=605296 exchange=Shanghai board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+  code=000048 exchange=Shenzhen board_code=BK1512 board_name=生猪养殖 category=Unknown batch_id=eastmoney-web:board-constituents:unix-ms:1792569938329
+last code=002100
