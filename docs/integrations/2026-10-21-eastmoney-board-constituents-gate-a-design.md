@@ -5,7 +5,7 @@
 Mac 侧需要「按东财板块代码取成分股」：输入 `BK1512`，返回成分股代码列表，证据
 provider 必须是 `Eastmoney`。现状：
 
-- `BoardConstituents`（op 34）只有 TDX 臂，身份是 `tdx:<category>:<name>`，输入 BK 码会被拒。
+- `BoardConstituents`（op 28）只有 TDX 臂，身份是 `tdx:<category>:<name>`，输入 BK 码会被拒。
 - `BoardMemberships`（op 29）的 Eastmoney 臂是**反向**（票 → 板块名），不能替代。
 - 2026-10-18 的东财板块归属设计（
   `docs/integrations/2026-10-18-eastmoney-board-memberships-gate-a-design.md` D1）

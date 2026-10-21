@@ -4,7 +4,7 @@
 
 Mac 侧需要「按东财板块代码取成分股」：`BK1512` → 成分股代码列表，provider 必须是
 `Eastmoney`。此前 `BoardConstituents` 只有 TDX 臂（`tdx:<category>:<name>`），
-BK 码会被拒。本次新增 Eastmoney 臂，合同不变（op 34 / 同一 request 与 record schema）。
+BK 码会被拒。本次新增 Eastmoney 臂，合同不变（op 28 / 同一 request 与 record schema）。
 
 设计与边界：`docs/integrations/2026-10-21-eastmoney-board-constituents-gate-a-design.md`；
 provider 页：`docs/integrations/eastmoney-board-constituents.md`。
@@ -13,7 +13,7 @@ provider 页：`docs/integrations/eastmoney-board-constituents.md`。
 
 - `crates/magic-eastmoney-rs/src/board_constituents.rs` —— 解析、分页、完整性、错误映射。
 - `crates/magic-eastmoney-rs/examples/board_constituents_probe.rs` —— 本地 live 探针。
-- `crates/magic-market-composition/src/grpc_production.rs` —— 注册 Eastmoney 臂（op 34）。
+- `crates/magic-market-composition/src/grpc_production.rs` —— 注册 Eastmoney 臂（op 28）。
 - `crates/magic-market-grpc-server/src/app.rs` —— 显式 `preferred_provider=Eastmoney`
   的 BoardConstituents 不再占用 TDX 专用池。
 
