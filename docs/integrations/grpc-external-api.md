@@ -544,7 +544,7 @@ Windows Agent 只启动同目录 `magic-market-monitor-server.exe`，并从同�
   需要类别时用 `BoardFlows(category)` 的 BK 集合映射）、`source_at` 为空、
   证据看 `batch_id`。分页 100，页间 `total` 必须恒定；短读、重复、总数漂移整单失败。
   见[东财板块成分股](eastmoney-board-constituents.md)与
-  [Gate A 设计](2026-10-21-eastmoney-board-constituents-gate-a-design.md)。
+  Gate A 设计（`2026-10-21-eastmoney-board-constituents-gate-a-design.md`，内部设计文档，不随 bundle 交付）。
 - `MoneyFlows`、`FundFlowSeries` 已绑定东财公开资金流正式合同，`TechnicalBars` 已绑定
   Tencent 未复权日线正式合同（复用 HistoricalBars 的已验证 `fqkline` 家族；源不提供 MA5/10/20，记录中该三项为 null；2026-10-21 之前走 Baidu，实测 1335 次调用 998 次失败于 HTTP 403）；`PostCloseFlows` 已绑定东财当前交易日 15:35 后的
   本地观察快照；`FuturesDelivery` 已绑定 CFFEX 官方固定交割日历，Baidu

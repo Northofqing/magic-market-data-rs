@@ -77,7 +77,9 @@ $publicFiles = @(
     @("grpc-historical-bars-coverage-v2.md", "docs/integrations/grpc-historical-bars-coverage-v2.md"),
     @("tdx-public-security-profile.md", "docs/integrations/tdx-public-security-profile.md"),
     @("unadmitted-provider-routes.md", "docs/integrations/unadmitted-provider-routes.md"),
-    @("provider-coverage-index.md", "docs/integrations/provider-coverage-index.md")
+    @("provider-coverage-index.md", "docs/integrations/provider-coverage-index.md"),
+    @("eastmoney-board-constituents.md", "docs/integrations/eastmoney-board-constituents.md"),
+    @("eastmoney-board-memberships.md", "docs/integrations/eastmoney-board-memberships.md")
 )
 
 $null = [System.IO.Directory]::CreateDirectory($destinationPath)
@@ -236,6 +238,8 @@ $manifestFiles = @(
     "tdx-public-security-profile.md",
     "unadmitted-provider-routes.md",
     "provider-coverage-index.md",
+    "eastmoney-board-constituents.md",
+    "eastmoney-board-memberships.md",
     "grpc-trading-calendar.md",
     "grpc-qualified-trading-facts.md",
     "bundle-metadata.json",

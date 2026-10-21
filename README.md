@@ -265,6 +265,29 @@ Provider 类失败因此保留两条记录（`provider_failure` + 新 seam），
 `docs/evidence/2026-10-21-eastmoney-board-constituents/`。回滚配方：`stop.ps1` →
 `bin` 与 `bin.backup-8d3ad640` 互换 → `start.ps1`。
 
+### 2026-10-21 部署记录：TechnicalBars 换源 Tencent
+
+`293f421`：`TechnicalBars` 从 Baidu `quotation_kline_ab` 切到 Tencent `fqkline`
+（`HistoricalBars` 已在用的同一条已验证家族）。原因是 Baidu 在 2026-10-19 实测
+1335 次调用 998 次失败（HTTP 403，时好时坏）。合同与 `contract_sha256` 不变。
+
+- 数据面可见变化：`ma5`/`ma10`/`ma20` 恒为 `null`（Tencent 不提供均线，旧 Baidu
+  臂偶尔带出源端均线）；`amount` 恒为 `null`（该家族不返回成交额）；`volume` 仍
+  为手；`adjustment` 仍为 `Unadjusted`；`source_at` 是最新一根 K 线的交易日。
+- 实测（21:2x +08:00，重复 3 次）：`technical_bars` 71–78 ms / 20 条 / complete；
+  `historical_bars` 70–123 ms；`realtime_quotes` 64–72 ms。
+- 首次调用遇到一次进程级 DNS 解析失败（`web.ifzq.gtimg.cn`，Windows 11001），
+  重试即成功，属瞬时解析抖动。
+- 切换：21:13 `stop.ps1` → `bin.backup-0ee33203` → 新二进制 → `start.ps1`，
+  listener PID 18956。身份 0.2.0 / `293f42120a6cf0dea70e8f4ba05f7eff9e6ac536` /
+  `dde8897c…` / `192525a3a246342ca0e7c28de91bc215e8b8a3769e2d9a649eeed13010b84e1d`。
+- bundle `2026-10-21.1` 已交付；`build_client_bundle.ps1` 补入两份 Eastmoney 公共
+  文档，并把 `grpc-external-api.md` 里指向内部 Gate A 设计的链接改为纯文字引用
+  （公共文档不应链接不随 bundle 交付的内部设计）。
+
+剩余待办（未排期）：F10（`security_profiles`）TTL 缓存、板块缓存命中路径的短 TTL、
+news TTL——三项都需要先拍板“允许多旧”。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
