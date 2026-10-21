@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-10-21T14:39:12+08:00",
+  "endpoint": "https://10.211.55.3:50051 (mTLS, SystemService.GetCapabilities)",
+  "identity": {
+    "service_version": "0.2.0",
+    "source_revision": "1c090cb4d3f5632d1c63497a51c722d61d0b1fd9",
+    "contract_sha256": "dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688",
+    "binary_sha256": "3260f7742e16cd2d149f06a296e143f3c7bb202bcdf59e05b41b6864e4c5daaa"
+  },
+  "totals": {
+    "capabilities": 132,
+    "admitted": 118,
+    "runtime_available": 118
+  },
+  "operations": {
+    "36": {
+      "name": "BoardFlows",
+      "repository_admission": "ADMITTED",
+      "runtime_available": true,
+      "provider": "Eastmoney",
+      "exact_scope": "industry, concept or region board flows with an explicit interval and limit",
+      "blocker": null
+    },
+    "49": {
+      "name": "MarketRankings",
+      "repository_admission": "ADMITTED",
+      "runtime_available": true,
+      "provider": "Eastmoney",
+      "exact_scope": "one bounded A-share source ranking response with exact identity, rank, value, unit, source time and reported universe size",
+      "blocker": null
+    }
+  }
+}

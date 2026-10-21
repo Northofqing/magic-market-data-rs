@@ -1,0 +1,14 @@
+MarketRankings: http=0 grpc_status=0 grpc_message=''
+request_id=probe-marketrankings
+operation=49
+admission=1
+selected_provider=Eastmoney
+batch_id=eastmoney-web:market-ranking-snapshot:unix-ms:1792564727592
+complete=1
+observed_at=unix-ms:1792564727592
+records=5
+record.data: {"kind":"VolumeRatio","source_rank":1,"instrument":{"exchange":"Shanghai","code":"605488","asset_class":"Equity"},"label":"福莱新材","value":10.37,"unit":"Multiple","source_at":"2026-10-21T14:38:46+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:46+08:00","observed_at":"unix-ms:1792564727592","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564727592"}}
+record.data: {"kind":"VolumeRatio","source_rank":2,"instrument":{"exchange":"Shenzhen","code":"001239","asset_class":"Equity"},"label":"永达股份","value":10.36,"unit":"Multiple","source_at":"2026-10-21T14:38:45+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:45+08:00","observed_at":"unix-ms:1792564727592","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564727592"}}
+record.data: {"kind":"VolumeRatio","source_rank":3,"instrument":{"exchange":"Shenzhen","code":"300296","asset_class":"Equity"},"label":"利亚德","value":8.84,"unit":"Multiple","source_at":"2026-10-21T14:38:45+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:45+08:00","observed_at":"unix-ms:1792564727592","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564727592"}}
+record.data: {"kind":"VolumeRatio","source_rank":4,"instrument":{"exchange":"Shanghai","code":"603677","asset_class":"Equity"},"label":"奇精机械","value":6.96,"unit":"Multiple","source_at":"2026-10-21T14:38:39+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:39+08:00","observed_at":"unix-ms:1792564727592","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564727592"}}
+record.data: {"kind":"VolumeRatio","source_rank":5,"instrument":{"exchange":"Shenzhen","code":"301102","asset_class":"Equity"},"label":"兆讯传媒","value":6.58,"unit":"Multiple","source_at":"2026-10-21T14:38:45+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:45+08:00","observed_at":"unix-ms:1792564727592","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564727592"}}

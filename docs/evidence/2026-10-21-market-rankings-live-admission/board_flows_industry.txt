@@ -1,0 +1,13 @@
+BoardFlows: http=0 grpc_status=0 grpc_message=''
+request_id=probe-boardflows
+operation=36
+admission=1
+selected_provider=Eastmoney
+batch_id=eastmoney-web:board-flow:unix-ms:1792564729368
+complete=1
+observed_at=unix-ms:1792564729368
+source_at=1792564728
+records=3
+record.data: {"board_code":"BK1201","board_name":"电子","category":"Industry","interval":"Day1","rank":1,"return_ratio":{"value":0.3,"unit":"Percent"},"main_net":6913358336.0,"super_large_net":5337344512.0,"large_net":1576013824.0,"medium_net":-3520479232.0,"small_net":-3496017920.0,"leader_instrument":{"exchange":"Shanghai","code":"603986","asset_class":"Equity"},"leader_name":"兆易创新","leader_return_ratio":null,"evidence":{"provider":"Eastmoney","source_at":"1792564728","observed_at":"unix-ms:1792564729368","batch_id":"eastmoney-web:board-flow:unix-ms:1792564729368"}}
+record.data: {"board_code":"BK1331","board_name":"数字芯片设计","category":"Industry","interval":"Day1","rank":2,"return_ratio":{"value":0.86,"unit":"Percent"},"main_net":2750043904.0,"super_large_net":2088773120.0,"large_net":661270784.0,"medium_net":-1525808128.0,"small_net":-1235205888.0,"leader_instrument":{"exchange":"Shanghai","code":"603986","asset_class":"Equity"},"leader_name":"兆易创新","leader_return_ratio":null,"evidence":{"provider":"Eastmoney","source_at":"1792564728","observed_at":"unix-ms:1792564729368","batch_id":"eastmoney-web:board-flow:unix-ms:1792564729368"}}
+record.data: {"board_code":"BK0459","board_name":"元件","category":"Industry","interval":"Day1","rank":3,"return_ratio":{"value":-0.64,"unit":"Percent"},"main_net":2257642240.0,"super_large_net":1505999360.0,"large_net":751642880.0,"medium_net":-1986991360.0,"small_net":-317744896.0,"leader_instrument":{"exchange":"Shenzhen","code":"002463","asset_class":"Equity"},"leader_name":"沪电股份","leader_return_ratio":null,"evidence":{"provider":"Eastmoney","source_at":"1792564728","observed_at":"unix-ms:1792564729368","batch_id":"eastmoney-web:board-flow:unix-ms:1792564729368"}}

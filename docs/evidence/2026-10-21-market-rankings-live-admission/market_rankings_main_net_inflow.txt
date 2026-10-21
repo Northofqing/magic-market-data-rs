@@ -1,0 +1,14 @@
+MarketRankings: http=0 grpc_status=0 grpc_message=''
+request_id=probe-marketrankings
+operation=49
+admission=1
+selected_provider=Eastmoney
+batch_id=eastmoney-web:market-ranking-snapshot:unix-ms:1792564728574
+complete=1
+observed_at=unix-ms:1792564728574
+records=5
+record.data: {"kind":"MainNetInflow","source_rank":1,"instrument":{"exchange":"Shanghai","code":"603986","asset_class":"Equity"},"label":"兆易创新","value":817497392.0,"unit":"Yuan","source_at":"2026-10-21T14:38:45+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:45+08:00","observed_at":"unix-ms:1792564728574","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564728574"}}
+record.data: {"kind":"MainNetInflow","source_rank":2,"instrument":{"exchange":"Shanghai","code":"603629","asset_class":"Equity"},"label":"利通电子","value":816522256.0,"unit":"Yuan","source_at":"2026-10-21T14:38:48+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:48+08:00","observed_at":"unix-ms:1792564728574","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564728574"}}
+record.data: {"kind":"MainNetInflow","source_rank":3,"instrument":{"exchange":"Shenzhen","code":"002353","asset_class":"Equity"},"label":"杰瑞股份","value":806477360.0,"unit":"Yuan","source_at":"2026-10-21T14:38:45+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:45+08:00","observed_at":"unix-ms:1792564728574","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564728574"}}
+record.data: {"kind":"MainNetInflow","source_rank":4,"instrument":{"exchange":"Shenzhen","code":"300394","asset_class":"Equity"},"label":"天孚通信","value":798542272.0,"unit":"Yuan","source_at":"2026-10-21T14:38:45+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:45+08:00","observed_at":"unix-ms:1792564728574","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564728574"}}
+record.data: {"kind":"MainNetInflow","source_rank":5,"instrument":{"exchange":"Shenzhen","code":"002463","asset_class":"Equity"},"label":"沪电股份","value":619641920.0,"unit":"Yuan","source_at":"2026-10-21T14:38:45+08:00","reported_universe_size":5580,"fetched_count":100,"evidence":{"provider":"Eastmoney","source_at":"2026-10-21T14:38:45+08:00","observed_at":"unix-ms:1792564728574","batch_id":"eastmoney-web:market-ranking-snapshot:unix-ms:1792564728574"}}
