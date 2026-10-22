@@ -1398,6 +1398,20 @@ pub(crate) fn normalize_quotes(
             records.len()
         )));
     }
+    // Collect every untraded instrument before failing, so the caller receives
+    // the whole list in one response instead of the first symbol only.
+    let untraded: Vec<String> = records
+        .iter()
+        .filter(|record| record.price.is_nan() || record.price <= 0.0)
+        .map(|record| record.code.clone())
+        .collect();
+    if !untraded.is_empty() {
+        return Err(TdxError::NoLastTradedPrice(format!(
+            "{} instrument(s): {}",
+            untraded.len(),
+            untraded.join(",")
+        )));
+    }
     let mut by_key = HashMap::with_capacity(records.len());
     for record in records {
         let key = (record.market, record.code.clone());

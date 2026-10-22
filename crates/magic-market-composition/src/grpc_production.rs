@@ -4424,6 +4424,9 @@ fn classify_tencent_source_error(error: TencentError) -> SourceError {
         TencentError::Decode(message) | TencentError::Protocol(message) => {
             SourceError::stop(FailureKind::Protocol, message)
         }
+        TencentError::NoLastTradedPrice(message) => {
+            SourceError::stop(FailureKind::Protocol, message)
+        }
         TencentError::Core(error) => SourceError::stop(FailureKind::Provider, error.to_string()),
     }
 }
@@ -6195,6 +6198,12 @@ fn map_sina_error(operation: Operation, error: &SinaError) -> ServiceError {
             operation,
             reason: reason.clone(),
         },
+        SinaError::NoLastTradedPrice(reason) => ServiceError::ProviderFailure {
+            operation,
+            provider: "Sina".to_owned(),
+            kind: ProviderFailureKind::NoLastTradedPrice,
+            provider_reason: reason.clone(),
+        },
         SinaError::Decode(message) | SinaError::Protocol(message) => {
             ServiceError::FailedPrecondition(message.clone())
         }
@@ -6505,6 +6514,12 @@ fn map_tdx_error(operation: Operation, error: &TdxError) -> ServiceError {
             unavailable(operation, error)
         }
         TdxError::Unsupported(reason) => unsupported(operation, reason),
+        TdxError::NoLastTradedPrice(reason) => ServiceError::ProviderFailure {
+            operation,
+            provider: "Tdx".to_owned(),
+            kind: ProviderFailureKind::NoLastTradedPrice,
+            provider_reason: reason.clone(),
+        },
         _ => precondition(error),
     }
 }
@@ -6517,6 +6532,12 @@ fn map_tencent_error(operation: Operation, error: TencentError) -> ServiceError 
             reason: message,
         },
         TencentError::Unsupported(reason) => ServiceError::Unsupported { operation, reason },
+        TencentError::NoLastTradedPrice(reason) => ServiceError::ProviderFailure {
+            operation,
+            provider: "Tencent".to_owned(),
+            kind: ProviderFailureKind::NoLastTradedPrice,
+            provider_reason: reason,
+        },
         TencentError::Decode(message) | TencentError::Protocol(message) => {
             ServiceError::FailedPrecondition(message)
         }

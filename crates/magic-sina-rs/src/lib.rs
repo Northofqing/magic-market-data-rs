@@ -46,6 +46,9 @@ pub enum SinaError {
     Protocol(String),
     #[error("unsupported capability: {0}")]
     Unsupported(String),
+    /// Every requested instrument without a last-traded price, in one error.
+    #[error("no last-traded price: {0}")]
+    NoLastTradedPrice(String),
     #[error("core contract error: {0}")]
     Core(#[from] magic_market_core::CoreError),
 }
@@ -683,13 +686,27 @@ impl RealtimeQuotes for SinaClient {
         let batch_id = format!("sina-web:{observed_at}:quote");
         let mut records = Vec::with_capacity(snapshots.len());
         let mut issues = Vec::new();
+        // Collect every untraded instrument before failing: one permanent
+        // suspension must not hide the rest of the batch's state, and the
+        // caller needs the whole list to retry without them.
+        let untraded: Vec<&str> = instruments
+            .iter()
+            .zip(&snapshots)
+            .filter(|(_, snapshot)| snapshot.current.is_none())
+            .map(|(instrument, _)| instrument.code())
+            .collect();
+        if !untraded.is_empty() {
+            return Err(SinaError::NoLastTradedPrice(format!(
+                "{} instrument(s): {}",
+                untraded.len(),
+                untraded.join(",")
+            )));
+        }
         for (instrument, snapshot) in instruments.iter().zip(&snapshots) {
-            let current = snapshot.current.ok_or_else(|| {
-                SinaError::Unsupported(format!(
-                    "{} has no last-traded price; use order_books for call-auction liquidity",
-                    instrument.code()
-                ))
-            })?;
+            let Some(current) = snapshot.current else {
+                // Unreachable after the pre-scan; keep the loop total.
+                return Err(SinaError::NoLastTradedPrice(instrument.code().to_owned()));
+            };
             let previous_close = optional_price(snapshot.previous_close)?;
             let open = optional_price(snapshot.open)?;
             let high = optional_price(snapshot.high)?;
@@ -1034,8 +1051,8 @@ mod tests {
         assert!(batch.quality().is_complete());
         assert!(matches!(
             client.realtime_quotes(&[sz()]),
-            Err(SinaError::Unsupported(message))
-                if message.contains("has no last-traded price")
+            Err(SinaError::NoLastTradedPrice(message))
+                if message.contains("000001")
         ));
     }
 

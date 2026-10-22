@@ -1084,6 +1084,12 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
                     true,
                     "provider is unavailable",
                 ),
+                ProviderFailureKind::NoLastTradedPrice => (
+                    Code::FailedPrecondition,
+                    "no_last_traded_price",
+                    false,
+                    "no last-traded price for one or more instruments",
+                ),
             };
             logging::event(
                 Level::Error,
@@ -1098,11 +1104,17 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
                     safe_log_value(&provider_reason, 512),
                 ),
             );
+            // The caller needs the instrument list, not just a boolean state.
+            let message = if matches!(kind, ProviderFailureKind::NoLastTradedPrice) {
+                format!("{message}: {provider_reason}")
+            } else {
+                message.to_owned()
+            };
             (
                 code,
                 reason_code,
                 retryable,
-                message.to_owned(),
+                message,
                 provider,
                 String::new(),
                 String::new(),
@@ -1699,6 +1711,37 @@ mod tests {
         assert_eq!(detail.evidence_field, "consensus.mean");
         assert_eq!(detail.record_index, 2);
         assert!(detail.has_record_index);
+    }
+
+    #[test]
+    fn no_last_traded_price_message_carries_the_instrument_list() {
+        let status = status_from_error(
+            "request-quote-untraded",
+            Operation::RealtimeQuotes,
+            ServiceError::ProviderFailure {
+                operation: Operation::RealtimeQuotes,
+                provider: "Sina".to_owned(),
+                kind: ProviderFailureKind::NoLastTradedPrice,
+                provider_reason: "2 instrument(s): 600396,603915".to_owned(),
+            },
+        );
+        assert_eq!(status.code(), Code::FailedPrecondition);
+        assert_eq!(
+            status.message(),
+            "no last-traded price for one or more instruments: 2 instrument(s): 600396,603915"
+        );
+        let detail = v1::ErrorDetail::decode(
+            status
+                .metadata()
+                .get_bin(ERROR_DETAIL_METADATA_KEY)
+                .unwrap()
+                .to_bytes()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(detail.reason_code, "no_last_traded_price");
+        assert!(!detail.retryable);
+        assert_eq!(detail.provider, "Sina");
     }
 
     #[test]

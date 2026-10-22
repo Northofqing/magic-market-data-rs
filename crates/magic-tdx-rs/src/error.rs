@@ -13,6 +13,10 @@ pub enum TdxError {
     #[error("Invalid data: {0}")]
     InvalidData(String),
 
+    /// Every requested instrument without a positive last-traded price.
+    #[error("no last-traded price: {0}")]
+    NoLastTradedPrice(String),
+
     #[error(
         "TDX historical bar cardinality mismatch at offset {offset}: returned {actual} rows for \
          exact page limit {expected_page} within total request {requested_total}"

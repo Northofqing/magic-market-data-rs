@@ -48,6 +48,9 @@ pub enum TencentError {
     Protocol(String),
     #[error("unsupported capability: {0}")]
     Unsupported(String),
+    /// Every requested instrument without a positive last-traded price.
+    #[error("no last-traded price: {0}")]
+    NoLastTradedPrice(String),
     #[error("core contract error: {0}")]
     Core(#[from] magic_market_core::CoreError),
 }
@@ -875,9 +878,27 @@ impl RealtimeQuotes for TencentClient {
         let batch_id = format!("tencent-web:{observed_at}:quote");
         let mut records = Vec::with_capacity(snapshots.len());
         let mut issues = Vec::new();
+        // Same pre-scan as the Sina arm: report every untraded instrument once.
+        let untraded: Vec<&str> = instruments
+            .iter()
+            .zip(&snapshots)
+            .filter(|(_, snapshot)| snapshot.current.is_nan() || snapshot.current <= 0.0)
+            .map(|(instrument, _)| instrument.code())
+            .collect();
+        if !untraded.is_empty() {
+            return Err(TencentError::NoLastTradedPrice(format!(
+                "{} instrument(s): {}",
+                untraded.len(),
+                untraded.join(",")
+            )));
+        }
         for (instrument, snapshot) in instruments.iter().zip(&snapshots) {
             let price = Price::new(snapshot.current).map_err(|_| {
-                TencentError::Protocol(format!("{} has no positive current price", snapshot.symbol))
+                TencentError::NoLastTradedPrice(format!(
+                    "{} instrument(s): {}",
+                    1,
+                    instrument.code()
+                ))
             })?;
             let previous_close = optional_price(snapshot.previous_close)?;
             let open = optional_price(snapshot.open)?;

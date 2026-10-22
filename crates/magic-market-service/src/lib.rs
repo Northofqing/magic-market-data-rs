@@ -717,6 +717,7 @@ fn provider_attempt_from_error(
             }
             ProviderFailureKind::QueryRejected => ("rejected", "query_rejected", false),
             ProviderFailureKind::ResponseInvalid => ("rejected", "response_invalid", false),
+            ProviderFailureKind::NoLastTradedPrice => ("rejected", "no_last_traded_price", false),
         },
         ServiceError::InvalidRequest(_) => ("rejected", "invalid_request", false),
         ServiceError::Unsupported { .. } => ("rejected", "unsupported", false),
@@ -809,6 +810,10 @@ pub enum ProviderFailureKind {
     QueryRejected,
     ResponseInvalid,
     Unavailable,
+    /// The source has no last-traded price for one or more requested
+    /// instruments (call auction, suspension). Not a transport failure: the
+    /// caller may retry without those instruments or use order books.
+    NoLastTradedPrice,
 }
 
 /// One bounded, client-safe step in an ordered provider route failure.
