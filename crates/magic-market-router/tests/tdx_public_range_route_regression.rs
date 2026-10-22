@@ -266,6 +266,7 @@ mod quote_identity_public_contract {
             | TdxError::Disconnected
             | TdxError::RetryExhausted(_) => SourceError::try_next(FailureKind::Transport, message),
             TdxError::Unsupported(_) => SourceError::try_next(FailureKind::Unsupported, message),
+            TdxError::NoLastTradedPrice(_) => SourceError::try_next(FailureKind::NoData, message),
             TdxError::Parse(_)
             | TdxError::InvalidData(_)
             | TdxError::HistoricalBarCardinality { .. }
@@ -592,6 +593,7 @@ mod intraday_future_shape_public_contract {
             | TdxError::Disconnected
             | TdxError::RetryExhausted(_) => SourceError::try_next(FailureKind::Transport, message),
             TdxError::Unsupported(_) => SourceError::try_next(FailureKind::Unsupported, message),
+            TdxError::NoLastTradedPrice(_) => SourceError::try_next(FailureKind::NoData, message),
             TdxError::Parse(_)
             | TdxError::InvalidData(_)
             | TdxError::HistoricalBarCardinality { .. }
@@ -969,6 +971,7 @@ mod corporate_action_window_public_contract {
             | TdxError::Disconnected
             | TdxError::RetryExhausted(_) => SourceError::try_next(FailureKind::Transport, message),
             TdxError::Unsupported(_) => SourceError::try_next(FailureKind::Unsupported, message),
+            TdxError::NoLastTradedPrice(_) => SourceError::try_next(FailureKind::NoData, message),
             TdxError::Parse(_)
             | TdxError::InvalidData(_)
             | TdxError::HistoricalBarCardinality { .. }
@@ -1484,6 +1487,7 @@ mod daily_forming_tail_public_contract {
             | TdxError::Disconnected
             | TdxError::RetryExhausted(_) => SourceError::try_next(FailureKind::Transport, message),
             TdxError::Unsupported(_) => SourceError::try_next(FailureKind::Unsupported, message),
+            TdxError::NoLastTradedPrice(_) => SourceError::try_next(FailureKind::NoData, message),
             TdxError::Parse(_)
             | TdxError::InvalidData(_)
             | TdxError::HistoricalBarCardinality { .. }

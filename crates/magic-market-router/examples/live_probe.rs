@@ -20,6 +20,7 @@ fn classify_tdx(error: TdxError) -> SourceError {
         | TdxError::Disconnected
         | TdxError::RetryExhausted(_) => SourceError::try_next(FailureKind::Transport, message),
         TdxError::Unsupported(_) => SourceError::try_next(FailureKind::Unsupported, message),
+        TdxError::NoLastTradedPrice(_) => SourceError::try_next(FailureKind::NoData, message),
         TdxError::Parse(_)
         | TdxError::InvalidData(_)
         | TdxError::HistoricalBarCardinality { .. }
@@ -36,6 +37,7 @@ fn classify_tencent(error: TencentError) -> SourceError {
     match error {
         TencentError::InvalidRequest(_) => SourceError::stop(FailureKind::InvalidRequest, message),
         TencentError::Unsupported(_) => SourceError::try_next(FailureKind::Unsupported, message),
+        TencentError::NoLastTradedPrice(_) => SourceError::try_next(FailureKind::NoData, message),
         TencentError::Transport(_) => SourceError::try_next(FailureKind::Transport, message),
         TencentError::Decode(_) | TencentError::Protocol(_) | TencentError::Core(_) => {
             SourceError::try_next(FailureKind::Protocol, message)
