@@ -288,6 +288,22 @@ Provider 类失败因此保留两条记录（`provider_failure` + 新 seam），
 剩余待办（未排期）：F10（`security_profiles`）TTL 缓存、板块缓存命中路径的短 TTL、
 news TTL——三项都需要先拍板“允许多旧”。
 
+### 2026-10-22 部署记录：缺价整批拒绝的分类修复（no_last_traded_price）
+
+行情三臂（Sina/Tencent/Tdx）此前对「没有最新成交价」的票一律整批失败，且分类各不相同：
+Sina → UNIMPLEMENTED、Tencent → FailedPrecondition（只报第一只）、Tdx → InvalidData。
+现在三臂先扫全批、一次性收集全部缺价代码，统一返回
+`reason_code=no_last_traded_price`、gRPC `FAILED_PRECONDITION`、`retryable=false`，
+消息形如 `no last-traded price for one or more instruments: 2 instrument(s): 600396,603915`。
+合同不变（quote schema 与 proto 都没动）。调用方据此剔除这些票重试或改用 OrderBooks。
+
+部署 `63d488c`：`stop.ps1` → `bin` → `bin.backup-293f4212` → 新二进制 → `start.ps1`，
+listener PID 105832。身份 0.2.0 / `63d488cbb28c719be4060d7766b77f92632608a2` /
+`dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688` /
+`60b39a76277dde157ff9976d39b5d397ac37d5ce2c83746a176064e7a2391ad2`。
+线上验证（2026-10-22 09:10 竞价前）：`RealtimeQuotes(600519, Sina)` →
+`FAILED_PRECONDITION` + `…1 instrument(s): 600519`；同票 `Tencent` 仍正常返回。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
