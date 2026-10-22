@@ -183,6 +183,9 @@ message ErrorDetail {
   uint32 record_index = 9;
   bool has_record_index = 10;
   repeated ProviderAttemptDetail provider_attempts = 11;
+  // Request-order codes of the final failing arm when the reason is
+  // `no_last_traded_price`; empty for every other reason.
+  repeated string instruments = 12;
 }
 
 message ProviderAttemptDetail {

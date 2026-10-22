@@ -15,6 +15,7 @@ use magic_market_core::{
     InstrumentId, MarketStatistics, MarketStatisticsProvider, Money, NumericTolerance, OrderBook,
     OrderBooks, Price, PriceLimitRule, ProviderId, Quantity, Quote, Ratio, RatioUnit,
     RealtimeQuotes, SecurityMetadata, SecurityMetadataProvider, SourceEvidence,
+    UntradedInstruments,
 };
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -50,7 +51,7 @@ pub enum TencentError {
     Unsupported(String),
     /// Every requested instrument without a positive last-traded price.
     #[error("no last-traded price: {0}")]
-    NoLastTradedPrice(String),
+    NoLastTradedPrice(UntradedInstruments),
     #[error("core contract error: {0}")]
     Core(#[from] magic_market_core::CoreError),
 }
@@ -879,27 +880,26 @@ impl RealtimeQuotes for TencentClient {
         let mut records = Vec::with_capacity(snapshots.len());
         let mut issues = Vec::new();
         // Same pre-scan as the Sina arm: report every untraded instrument once.
-        let untraded: Vec<&str> = instruments
+        let untraded: Vec<String> = instruments
             .iter()
             .zip(&snapshots)
             .filter(|(_, snapshot)| snapshot.current.is_nan() || snapshot.current <= 0.0)
-            .map(|(instrument, _)| instrument.code())
+            .map(|(instrument, _)| instrument.code().to_owned())
             .collect();
         if !untraded.is_empty() {
-            return Err(TencentError::NoLastTradedPrice(format!(
-                "{} instrument(s): {}",
-                untraded.len(),
-                untraded.join(",")
-            )));
+            return Err(TencentError::NoLastTradedPrice(UntradedInstruments::new(
+                untraded,
+            )?));
         }
         for (instrument, snapshot) in instruments.iter().zip(&snapshots) {
-            let price = Price::new(snapshot.current).map_err(|_| {
-                TencentError::NoLastTradedPrice(format!(
-                    "{} instrument(s): {}",
-                    1,
-                    instrument.code()
-                ))
-            })?;
+            let price = match Price::new(snapshot.current) {
+                Ok(price) => price,
+                Err(_) => {
+                    let codes = UntradedInstruments::new([instrument.code().to_owned()])
+                        .map_err(TencentError::Core)?;
+                    return Err(TencentError::NoLastTradedPrice(codes));
+                }
+            };
             let previous_close = optional_price(snapshot.previous_close)?;
             let open = optional_price(snapshot.open)?;
             let high = optional_price(snapshot.high)?;

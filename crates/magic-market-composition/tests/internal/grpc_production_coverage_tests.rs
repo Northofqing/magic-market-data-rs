@@ -2653,7 +2653,8 @@ mod hithink_financial_atomic_public_contract {
                 operation: Operation::FinancialStatements,
                 provider: "HithinkFinance".into(),
                 kind: ProviderFailureKind::RateLimited,
-                provider_reason: "http_status=429".into()
+                provider_reason: "http_status=429".into(),
+                instruments: Vec::new(),
             }
         );
         assert_eq!(

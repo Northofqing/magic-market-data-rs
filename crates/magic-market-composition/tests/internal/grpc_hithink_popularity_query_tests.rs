@@ -247,6 +247,7 @@ fn registered_hithink_popularity_rejects_duplicate_tail_rank_before_return_limit
             provider: "HithinkFinance".to_owned(),
             kind: ProviderFailureKind::ResponseInvalid,
             provider_reason: "category=protocol".to_owned(),
+            instruments: Vec::new(),
         }
     );
 }

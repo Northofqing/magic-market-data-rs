@@ -20,6 +20,7 @@ use magic_market_core::{
     AssetClass, Board, BookLevel, Capabilities, DataBatch, DataStatus, Exchange, InstrumentId,
     Money, NumericTolerance, OrderBook, OrderBooks, Price, PriceLimitRule, ProviderId, Quantity,
     Quote, Ratio, RatioUnit, RealtimeQuotes, SecurityMetadata, SecurityMetadataProvider,
+    UntradedInstruments,
 };
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
@@ -48,7 +49,7 @@ pub enum SinaError {
     Unsupported(String),
     /// Every requested instrument without a last-traded price, in one error.
     #[error("no last-traded price: {0}")]
-    NoLastTradedPrice(String),
+    NoLastTradedPrice(UntradedInstruments),
     #[error("core contract error: {0}")]
     Core(#[from] magic_market_core::CoreError),
 }
@@ -689,23 +690,23 @@ impl RealtimeQuotes for SinaClient {
         // Collect every untraded instrument before failing: one permanent
         // suspension must not hide the rest of the batch's state, and the
         // caller needs the whole list to retry without them.
-        let untraded: Vec<&str> = instruments
+        let untraded: Vec<String> = instruments
             .iter()
             .zip(&snapshots)
             .filter(|(_, snapshot)| snapshot.current.is_none())
-            .map(|(instrument, _)| instrument.code())
+            .map(|(instrument, _)| instrument.code().to_owned())
             .collect();
         if !untraded.is_empty() {
-            return Err(SinaError::NoLastTradedPrice(format!(
-                "{} instrument(s): {}",
-                untraded.len(),
-                untraded.join(",")
-            )));
+            return Err(SinaError::NoLastTradedPrice(UntradedInstruments::new(
+                untraded,
+            )?));
         }
         for (instrument, snapshot) in instruments.iter().zip(&snapshots) {
             let Some(current) = snapshot.current else {
                 // Unreachable after the pre-scan; keep the loop total.
-                return Err(SinaError::NoLastTradedPrice(instrument.code().to_owned()));
+                return Err(SinaError::NoLastTradedPrice(UntradedInstruments::new([
+                    instrument.code().to_owned(),
+                ])?));
             };
             let previous_close = optional_price(snapshot.previous_close)?;
             let open = optional_price(snapshot.open)?;
@@ -1051,8 +1052,8 @@ mod tests {
         assert!(batch.quality().is_complete());
         assert!(matches!(
             client.realtime_quotes(&[sz()]),
-            Err(SinaError::NoLastTradedPrice(message))
-                if message.contains("000001")
+            Err(SinaError::NoLastTradedPrice(codes))
+                if codes.codes().iter().any(|code| code == "000001")
         ));
     }
 

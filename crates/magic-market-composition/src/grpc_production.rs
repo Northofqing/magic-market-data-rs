@@ -4425,7 +4425,7 @@ fn classify_tencent_source_error(error: TencentError) -> SourceError {
             SourceError::stop(FailureKind::Protocol, message)
         }
         TencentError::NoLastTradedPrice(message) => {
-            SourceError::stop(FailureKind::Protocol, message)
+            SourceError::stop(FailureKind::Protocol, message.to_string())
         }
         TencentError::Core(error) => SourceError::stop(FailureKind::Provider, error.to_string()),
     }
@@ -4467,6 +4467,7 @@ fn map_index_quote_router_error(error: RouterError) -> ServiceError {
             operation: Operation::IndexQuotes,
             exhausted,
             attempts,
+            instruments: Vec::new(),
         },
         Ok(_) => ServiceError::Internal("provider route failure has no attempts".to_owned()),
         Err(error) => error,
@@ -6162,6 +6163,7 @@ fn cls_provider_failure(
         provider: "Cailianpress".into(),
         kind,
         provider_reason,
+        instruments: Vec::new(),
     }
 }
 
@@ -6202,7 +6204,8 @@ fn map_sina_error(operation: Operation, error: &SinaError) -> ServiceError {
             operation,
             provider: "Sina".to_owned(),
             kind: ProviderFailureKind::NoLastTradedPrice,
-            provider_reason: reason.clone(),
+            provider_reason: reason.to_string(),
+            instruments: reason.codes().to_vec(),
         },
         SinaError::Decode(message) | SinaError::Protocol(message) => {
             ServiceError::FailedPrecondition(message.clone())
@@ -6382,6 +6385,7 @@ fn map_hithink_error(operation: Operation, error: &HithinkError) -> ServiceError
         provider: "HithinkFinance".into(),
         kind,
         provider_reason,
+        instruments: Vec::new(),
     }
 }
 
@@ -6518,7 +6522,8 @@ fn map_tdx_error(operation: Operation, error: &TdxError) -> ServiceError {
             operation,
             provider: "Tdx".to_owned(),
             kind: ProviderFailureKind::NoLastTradedPrice,
-            provider_reason: reason.clone(),
+            provider_reason: reason.to_string(),
+            instruments: reason.codes().to_vec(),
         },
         _ => precondition(error),
     }
@@ -6536,7 +6541,8 @@ fn map_tencent_error(operation: Operation, error: TencentError) -> ServiceError 
             operation,
             provider: "Tencent".to_owned(),
             kind: ProviderFailureKind::NoLastTradedPrice,
-            provider_reason: reason,
+            provider_reason: reason.to_string(),
+            instruments: reason.codes().to_vec(),
         },
         TencentError::Decode(message) | TencentError::Protocol(message) => {
             ServiceError::FailedPrecondition(message)

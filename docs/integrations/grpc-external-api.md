@@ -1120,6 +1120,7 @@ JSON 投影示例（真实 wire 位于 `magic-error-detail-bin`）如下：
   "operation": "RealtimeQuotes",
   "reason_code": "provider_route_exhausted",
   "retryable": false,
+  "instruments": ["600396", "603915"],
   "provider_attempts": [
     {"ordinal":1,"provider":"Tencent","outcome":"failed","reason_code":"transport","retryable":true,"terminal":false},
     {"ordinal":2,"provider":"Tdx","outcome":"rejected","reason_code":"evidence","retryable":false,"terminal":false}
@@ -1127,6 +1128,9 @@ JSON 投影示例（真实 wire 位于 `magic-error-detail-bin`）如下：
 }
 ```
 
+`instruments`（proto 字段 12）只在 `reason_code=no_last_traded_price` 时非空：内容是**最终失败臂**
+报出的缺价代码，按请求顺序去重、不带交易所后缀；多臂路由不合并各臂、也不使用首臂列表。
+其它失败保持空列表，批次不会部分发布，message 正文与加字段前逐字节一致（同一份列表生成）。
 证据拒绝固定使用 `reason_code=invalid_evidence`、`retryable=false`。GlobalNews 可用
 `record_index` 定位被拒记录；Consensus 使用安全的结构化字段路径标识 Provider 响应中
 发生冲突的 identity、年度、机构数、最小/均值/最大值或表结构，不回传敏感原文。

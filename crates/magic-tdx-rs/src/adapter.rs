@@ -1406,11 +1406,9 @@ pub(crate) fn normalize_quotes(
         .map(|record| record.code.clone())
         .collect();
     if !untraded.is_empty() {
-        return Err(TdxError::NoLastTradedPrice(format!(
-            "{} instrument(s): {}",
-            untraded.len(),
-            untraded.join(",")
-        )));
+        return Err(TdxError::NoLastTradedPrice(
+            magic_market_core::UntradedInstruments::new(untraded)?,
+        ));
     }
     let mut by_key = HashMap::with_capacity(records.len());
     for record in records {

@@ -92,6 +92,7 @@ fn registered_index_route_rejects_stale_source_without_promoting_observation_tim
         operation,
         exhausted,
         attempts,
+        ..
     } = error
     else {
         panic!("unexpected stale-source result: {error:?}");
@@ -118,6 +119,7 @@ fn registered_index_route_rejects_missing_source_time_even_with_large_age_allowa
         operation,
         exhausted,
         attempts,
+        ..
     } = error
     else {
         panic!("unexpected missing-source result: {error:?}");
@@ -140,6 +142,7 @@ fn registered_index_route_exposes_terminal_protocol_failure_not_empty_success() 
         operation,
         exhausted,
         attempts,
+        ..
     } = error
     else {
         panic!("unexpected protocol result: {error:?}");
@@ -195,6 +198,7 @@ fn registered_index_route_keeps_retryable_outage_trace_without_exposing_raw_deta
         operation,
         exhausted,
         attempts,
+        ..
     } = error
     else {
         panic!("unexpected outage result: {error:?}");

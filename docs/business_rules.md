@@ -1452,3 +1452,17 @@ stock-page record carries no single atomic source instant, so `source_at`
 remains absent. The family adds no board codes, no constituent list and no
 historical membership. Joining with `BoardFlows` is by exact `board_name`
 within the same provider, never by fuzzy matching.
+
+## BR-074 No-last-price instrument list is final-arm scoped
+
+`ErrorDetail.instruments` (`market.proto` field 12) is populated only when
+`reason_code=no_last_traded_price`. It carries the distinct requested codes of
+the final failing arm, in request order and without an exchange suffix. A
+multi-arm route never merges arms and never reports the first arm's list,
+because the arms can disagree about which instruments have no last price. Every
+other failure leaves the field empty; a batch is never partially published. The
+gRPC message keeps the pre-field text byte for byte
+(`no last-traded price for one or more instruments: N instrument(s): a,b`)
+because message and field are generated from the same list. The list is bounded
+by the request's 1..=60 unique instruments, and truncation is forbidden: a
+longer list is a failure, never a shortened field.

@@ -28,6 +28,7 @@ mod reference_data;
 mod research;
 mod signals;
 mod time;
+mod untraded;
 mod validated;
 mod value;
 pub use batch::{DataBatch, QualityReport};
@@ -141,5 +142,6 @@ pub use signals::{
     StrongStockReason, StrongStockReasons,
 };
 pub use time::{unix_seconds_to_china_rfc3339, unix_seconds_to_fixed_offset_rfc3339, ClockTime};
+pub use untraded::UntradedInstruments;
 pub use validated::{FiniteNumber, HttpsUrl, IsoDate, NonEmptyText, PositiveU32};
 pub use value::{Money, NumericTolerance, Price, Quantity, Ratio, RatioUnit};

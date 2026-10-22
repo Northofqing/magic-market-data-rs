@@ -241,6 +241,7 @@ fn source_error(
         provider: source.as_str().into(),
         kind,
         provider_reason: reason.into(),
+        instruments: Vec::new(),
     }
 }
 

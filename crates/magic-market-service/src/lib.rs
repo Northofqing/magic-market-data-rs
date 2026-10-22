@@ -472,7 +472,9 @@ impl OperationRegistry {
         }
 
         let (sender, receiver) = mpsc::channel();
+        let candidate_count = candidates.len();
         let mut attempts = vec![None; candidates.len()];
+        let mut no_price_lists: Vec<Option<Vec<String>>> = vec![None; candidate_count];
         let mut first_invalid_request = None;
         let mut invalid_request_count = 0_usize;
         let mut running = 0_usize;
@@ -552,6 +554,14 @@ impl OperationRegistry {
                     }
                 }
                 Err(error) => {
+                    if let ServiceError::ProviderFailure {
+                        kind: ProviderFailureKind::NoLastTradedPrice,
+                        instruments,
+                        ..
+                    } = &error
+                    {
+                        no_price_lists[index] = Some(instruments.clone());
+                    }
                     attempts[index] = Some(provider_attempt_from_error(&provider, &error)?);
                 }
             }
@@ -561,10 +571,20 @@ impl OperationRegistry {
             return Err(first_invalid_request.expect("every quote provider rejected the request"));
         }
 
+        // Top-level attribution is the final failing arm in route order; lists
+        // are never merged and the first arm's list is never used, because the
+        // arms can disagree about which instruments have no last price.
+        let instruments = no_price_lists
+            .into_iter()
+            .rev()
+            .flatten()
+            .next()
+            .unwrap_or_default();
         Err(ServiceError::ProviderRouteFailure {
             operation: Operation::RealtimeQuotes,
             exhausted: true,
             attempts: attempts.into_iter().flatten().collect(),
+            instruments,
         })
     }
 
@@ -622,6 +642,7 @@ impl OperationRegistry {
                             operation: Operation::LimitPools,
                             exhausted: false,
                             attempts,
+                            instruments: Vec::new(),
                         });
                     }
                 }
@@ -642,6 +663,7 @@ impl OperationRegistry {
             operation: Operation::LimitPools,
             exhausted: true,
             attempts,
+            instruments: Vec::new(),
         })
     }
 
@@ -977,12 +999,18 @@ pub enum ServiceError {
         provider: String,
         kind: ProviderFailureKind,
         provider_reason: String,
+        /// Codes reported by the failing arm for `no_last_traded_price`;
+        /// empty for every other kind.
+        instruments: Vec<String>,
     },
     #[error("provider route failed for operation {operation:?}")]
     ProviderRouteFailure {
         operation: Operation,
         exhausted: bool,
         attempts: Vec<ProviderAttempt>,
+        /// Codes from the final failing arm when its kind was
+        /// `no_last_traded_price`; never merged across arms.
+        instruments: Vec<String>,
     },
     #[error("source precondition failed: {0}")]
     FailedPrecondition(String),

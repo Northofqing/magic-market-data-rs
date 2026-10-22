@@ -15,7 +15,7 @@ pub enum TdxError {
 
     /// Every requested instrument without a positive last-traded price.
     #[error("no last-traded price: {0}")]
-    NoLastTradedPrice(String),
+    NoLastTradedPrice(magic_market_core::UntradedInstruments),
 
     #[error(
         "TDX historical bar cardinality mismatch at offset {offset}: returned {actual} rows for \

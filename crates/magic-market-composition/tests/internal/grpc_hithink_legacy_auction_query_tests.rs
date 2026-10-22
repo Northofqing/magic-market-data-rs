@@ -230,6 +230,7 @@ fn registered_legacy_auction_keeps_diagnostic_evidence_and_rejects_wrong_tail_id
                 provider,
                 kind: ProviderFailureKind::ResponseInvalid,
                 provider_reason,
+            ..
             }) if provider == "HithinkFinance" && provider_reason == "category=protocol"
         ),
         "wrong source identity must reject the entire diagnostic query"

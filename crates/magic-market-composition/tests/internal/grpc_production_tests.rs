@@ -1888,6 +1888,7 @@ fn index_quote_route_failure_retains_its_safe_provider_attempt_trace() {
         operation,
         exhausted,
         attempts,
+        ..
     } = error
     else {
         panic!("expected typed provider route failure");
@@ -2307,6 +2308,7 @@ fn provider_failures_preserve_retry_and_precondition_categories() {
             provider,
             kind: ProviderFailureKind::QueryRejected,
             provider_reason,
+        ..
         } if provider == "Cailianpress"
             && provider_reason == "errno=1001 message=bad sign"
     ));

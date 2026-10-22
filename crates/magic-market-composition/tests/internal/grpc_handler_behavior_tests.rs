@@ -378,7 +378,7 @@ fn registered_news_handler_preserves_distinct_http_failure_classes() {
         let error = registry.execute(valid_news_command()).unwrap_err();
         assert!(matches!(
             error,
-            ServiceError::ProviderFailure { operation, provider, kind, provider_reason }
+            ServiceError::ProviderFailure { operation, provider, kind, provider_reason, .. }
                 if operation == Operation::GlobalNews && provider == "Cailianpress"
                     && kind == expected_kind && provider_reason == expected_reason
         ));
@@ -393,7 +393,7 @@ fn registered_news_handler_does_not_expose_transport_details() {
     assert!(!format!("{error:?}").contains("private-fixture-detail"));
     assert!(matches!(
         error,
-        ServiceError::ProviderFailure { operation, provider, kind, provider_reason }
+        ServiceError::ProviderFailure { operation, provider, kind, provider_reason, .. }
             if operation == Operation::GlobalNews && provider == "Cailianpress"
                 && kind == ProviderFailureKind::Unavailable && provider_reason == "category=transport"
     ));
@@ -1201,6 +1201,7 @@ fn assert_structured_provider_failures<E: Error + 'static>(
                 provider: provider.into(),
                 kind: case.kind,
                 provider_reason: case.reason.into(),
+                instruments: Vec::new(),
             }
         );
     }
@@ -1979,7 +1980,8 @@ fn financial_provider_failures_remain_typed_and_cannot_become_empty_results() {
                 operation: Operation::FinancialStatements,
                 provider: "HithinkFinance".into(),
                 kind: case.kind,
-                provider_reason: case.reason.into()
+                provider_reason: case.reason.into(),
+                instruments: Vec::new(),
             },
             "{}",
             case.name

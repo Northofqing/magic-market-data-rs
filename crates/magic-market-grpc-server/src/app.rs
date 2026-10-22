@@ -950,6 +950,14 @@ fn unix_ms_now() -> u64 {
 }
 
 fn status_from_error(request_id: &str, operation: Operation, error: ServiceError) -> Status {
+    // The typed instrument list rides the same error as the human-readable
+    // reason, so the trailer field and the message are generated from one
+    // source. Only the final failing arm's list is exposed, never a merge.
+    let instruments = match &error {
+        ServiceError::ProviderFailure { instruments, .. } => instruments.clone(),
+        ServiceError::ProviderRouteFailure { instruments, .. } => instruments.clone(),
+        _ => Vec::new(),
+    };
     let (
         code,
         reason_code,
@@ -1052,6 +1060,7 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
             provider,
             kind,
             provider_reason,
+            ..
         } => {
             let (code, reason_code, retryable, message) = match kind {
                 ProviderFailureKind::AuthenticationRejected => (
@@ -1126,6 +1135,7 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
             operation: routed_operation,
             exhausted,
             attempts,
+            ..
         } => {
             let retryable = !attempts.is_empty() && attempts.iter().all(ProviderAttempt::retryable);
             let provider = attempts
@@ -1251,6 +1261,7 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
             record_index: 0,
             has_record_index: false,
             provider_attempts: Vec::new(),
+            instruments: Vec::new(),
         }
         .encode_to_vec();
         let mut metadata = MetadataMap::new();
@@ -1271,6 +1282,7 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
         evidence_field,
         record_index: record_index.unwrap_or_default(),
         has_record_index: record_index.is_some(),
+        instruments,
         provider_attempts: provider_attempts
             .into_iter()
             .enumerate()
@@ -1711,6 +1723,7 @@ mod tests {
         assert_eq!(detail.evidence_field, "consensus.mean");
         assert_eq!(detail.record_index, 2);
         assert!(detail.has_record_index);
+        assert!(detail.instruments.is_empty());
     }
 
     #[test]
@@ -1723,6 +1736,7 @@ mod tests {
                 provider: "Sina".to_owned(),
                 kind: ProviderFailureKind::NoLastTradedPrice,
                 provider_reason: "2 instrument(s): 600396,603915".to_owned(),
+                instruments: vec!["600396".to_owned(), "603915".to_owned()],
             },
         );
         assert_eq!(status.code(), Code::FailedPrecondition);
@@ -1740,8 +1754,39 @@ mod tests {
         )
         .unwrap();
         assert_eq!(detail.reason_code, "no_last_traded_price");
+        assert_eq!(detail.instruments, ["600396", "603915"]);
         assert!(!detail.retryable);
         assert_eq!(detail.provider, "Sina");
+    }
+
+    #[test]
+    fn provider_route_failure_exposes_only_the_final_arm_instruments() {
+        let status = status_from_error(
+            "request-quote-route",
+            Operation::RealtimeQuotes,
+            ServiceError::ProviderRouteFailure {
+                operation: Operation::RealtimeQuotes,
+                exhausted: true,
+                attempts: vec![
+                    ProviderAttempt::new("Sina".to_owned(), "failed", "no_data", false, false)
+                        .unwrap(),
+                    ProviderAttempt::new("Tencent".to_owned(), "failed", "transport", true, false)
+                        .unwrap(),
+                ],
+                instruments: vec!["000001".to_owned()],
+            },
+        );
+        let detail = v1::ErrorDetail::decode(
+            status
+                .metadata()
+                .get_bin(ERROR_DETAIL_METADATA_KEY)
+                .unwrap()
+                .to_bytes()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(detail.reason_code, "provider_route_exhausted");
+        assert_eq!(detail.instruments, ["000001"]);
     }
 
     #[test]
@@ -1754,6 +1799,7 @@ mod tests {
                 provider: "Cailianpress".to_owned(),
                 kind: ProviderFailureKind::QueryRejected,
                 provider_reason: "errno=1001 message=bad sign".to_owned(),
+                instruments: Vec::new(),
             },
         );
         assert_eq!(status.code(), Code::FailedPrecondition);
@@ -1791,6 +1837,7 @@ mod tests {
                     ProviderAttempt::new("Tencent", "failed", "transport", true, false).unwrap(),
                     ProviderAttempt::new("Tdx", "rejected", "evidence", false, false).unwrap(),
                 ],
+                instruments: Vec::new(),
             },
         );
         assert_eq!(status.code(), Code::FailedPrecondition);
@@ -1839,6 +1886,7 @@ mod tests {
                 operation: Operation::RealtimeQuotes,
                 exhausted: true,
                 attempts,
+                instruments: Vec::new(),
             },
         );
 
@@ -1900,6 +1948,7 @@ mod tests {
                     provider: "Cailianpress".to_owned(),
                     kind,
                     provider_reason: "internal-only reason".to_owned(),
+                    instruments: Vec::new(),
                 },
             );
             assert_eq!(status.code(), expected_code);
@@ -2205,6 +2254,7 @@ mod tests {
                 provider: "HithinkFinance".to_owned(),
                 kind: ProviderFailureKind::ResponseInvalid,
                 provider_reason: "category=protocol".to_owned(),
+                instruments: Vec::new(),
             },
         );
         let detail = v1::ErrorDetail::decode(
