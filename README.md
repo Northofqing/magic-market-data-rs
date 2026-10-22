@@ -288,6 +288,25 @@ Provider 类失败因此保留两条记录（`provider_failure` + 新 seam），
 剩余待办（未排期）：F10（`security_profiles`）TTL 缓存、板块缓存命中路径的短 TTL、
 news TTL——三项都需要先拍板“允许多旧”。
 
+### 2026-10-22 部署记录：Tencent 日线除权行解码（HistoricalBars / TechnicalBars）
+
+`f4e5e6e`：Tencent `fqkline` 的日线行在除权日会带第 7 个元素（分红对象
+`{nd,fh_sh,djr,cqr,FHcontent}`，如 `10派2.49元`），解码器要求恰好 6 列，于是整只票
+`FAILED_PRECONDITION: day bar row has 7 fields; expected 6`。现在仅当「6 列 + 第 7 个元素是
+对象」时忽略该注解；非对象的第 7 字段仍报错，日内 8 列形状不变；价格/量六列语义与
+`record` schema 不变（`contract_sha256` 未变）。
+实测（同批 20 只、`limit=60`）：部署前 9 失败 / 11 成功 → 部署后 20/20，全部
+`records=60 complete=1 provider=Tencent`。
+附带 `f514634`（fix(test)）：补齐 router 分类器对 `NoLastTradedPrice` 的覆盖（`63d488c` 新变体
+导致工作区测试编译失败）。
+部署 `f4e5e6e`：`stop.ps1` → `bin` ↔ `bin.backup-60b39a76`（旧二进制 `60b39a76…`）→ `start.ps1`，
+listener PID 105444。身份 `0.2.0` /
+`f4e5e6e7de3a8254c433588c18235844d15fc4d8` /
+`dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688`（不变）/
+`b131ff5866a7b1d3de30df5fa1139cd7e59b8cbf7d73f6b49ee3d27944a25c65`。
+证据：`docs/evidence/2026-10-22-tencent-bar-dividend-row/`。未重建 client bundle：proto 未变、
+`contract_sha256` 未变，且 Mac 侧身份钉住已于 2026-10-18 放开（四字段已随回执交付）。
+
 ### 2026-10-22 部署记录：缺价整批拒绝的分类修复（no_last_traded_price）
 
 行情三臂（Sina/Tencent/Tdx）此前对「没有最新成交价」的票一律整批失败，且分类各不相同：

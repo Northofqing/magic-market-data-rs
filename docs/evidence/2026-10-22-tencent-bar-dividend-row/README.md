@@ -56,6 +56,24 @@ Tencent `fqkline` 的 `day` 行（未复权请求：`param=<symbol>,day,,,<n>,no
   拒绝日内行的第 7 元素。`cargo test -p magic-tencent-rs` 31 passed，
   `cargo fmt --check` / `cargo clippy -p magic-tencent-rs --all-targets` 干净。
 
+## 部署与复测（2026-10-22 16:55 +08:00）
+
+部署 `f4e5e6e`（stop → `bin` ↔ `bin.backup-60b39a76` → start），listener PID 105444：
+
+| identity 字段 | 值 |
+|---|---|
+| service_version | `0.2.0` |
+| source_revision | `f4e5e6e7de3a8254c433588c18235844d15fc4d8` |
+| contract_sha256 | `dde8897c4559b7a057bd33a26f8fd1d85aef5c3dcfb86195be10115e6af27688`（未变） |
+| binary_sha256 | `b131ff5866a7b1d3de30df5fa1139cd7e59b8cbf7d73f6b49ee3d27944a25c65` |
+
+同批 20 只、`limit=60` 复测（`probe_after_deploy_limit60_20instruments.txt`）：**20/20 成功**，
+每只 `records=60 complete=1 provider=Tencent`，含部署前失败的全部 9 只。
+
+附带提交 `f514634`（fix(test)）：`63d488c` 新增的 `TdxError/TencentError::NoLastTradedPrice`
+未在 router 的 caller-owned 分类器中覆盖，工作区测试编译失败（4×E0004）；补为
+`FailureKind::NoData`。
+
 ## 状态
 
 源码已修改并自测通过，尚未部署（Gate D 未执行）。部署后应复测同一批 20 只，
