@@ -288,6 +288,23 @@ Provider 类失败因此保留两条记录（`provider_failure` + 新 seam），
 剩余待办（未排期）：F10（`security_profiles`）TTL 缓存、板块缓存命中路径的短 TTL、
 news TTL——三项都需要先拍板“允许多旧”。
 
+### 2026-10-22 部署记录：ErrorDetail.instruments（Gate B/D）
+
+`c1e2629`：`ErrorDetail` 增加 `repeated string instruments = 12`，只在
+`reason_code=no_last_traded_price` 时非空，内容是**最终失败臂**报出的缺价代码（请求序去重、
+6 位、不带交易所后缀）；多臂不合并、不用首臂（BR-074）。三臂错误载荷改为
+`magic_market_core::UntradedInstruments`，其 `Display` 即 wire reason 文本，因此
+message 与字段由同一份列表生成、文案逐字节不变（`…: N instrument(s): a,b`）。
+`ServiceError::ProviderFailure` / `ProviderRouteFailure` 各带 `instruments`；internal 兜底为空。
+设计：`docs/integrations/2026-10-22-error-detail-instruments-gate-a-design.md`；文档：
+`grpc-external-api.md` 的 ErrorDetail 段。
+部署 `c1e2629`：`stop.ps1` → `bin` ↔ `bin.backup-b131ff58` → `start.ps1`，listener PID 41716。
+身份 `0.2.0` / `c1e262953fd780fc81f317be2747f9dce0bdb5c7` /
+`baca4ddb35c2be3456554fa9491e2cd52e319302a3bd6291f710766f22be5119`（**变了**）/
+`e86c332dd3b699c43d61adeeb96f8928874b91ae23a10e2d2c1b278a350f4eda`。
+`contract_sha256` 变化意味着必须重建 client bundle 并在 Mac 侧更新 vendored `market.proto`。
+Gate C 真实样本（停牌/竞价前）待 2026-10-23 09:15–09:25 窗口采集。
+
 ### 2026-10-22 部署记录：Tencent 日线除权行解码（HistoricalBars / TechnicalBars）
 
 `f4e5e6e`：Tencent `fqkline` 的日线行在除权日会带第 7 个元素（分红对象
