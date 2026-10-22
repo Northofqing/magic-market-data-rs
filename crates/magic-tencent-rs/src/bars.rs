@@ -16,6 +16,17 @@ struct BarSource {
     intraday: bool,
 }
 
+/// Tencent appends a seventh element to a daily row that falls on an
+/// ex-dividend date: `{"nd":"2026","fh_sh":"2.49","djr":"2026-09-23",
+/// "cqr":"2026-09-24","FHcontent":"10派2.49元"}` (live: `sz000001`,
+/// 2026-10-22). The object is a corporate-action annotation, not an OHLC
+/// field, and the six normalized values before it are unchanged, so the
+/// annotation is accepted and dropped rather than failing the whole batch.
+/// Any other extra element remains a protocol error.
+fn carries_dividend_annotation(fields: &[Value], expected: usize, intraday: bool) -> bool {
+    !intraday && fields.len() == expected + 1 && fields[expected].is_object()
+}
+
 fn bar_source(interval: BarInterval) -> Result<BarSource, TencentError> {
     Ok(match interval {
         BarInterval::Minute1 => BarSource {
@@ -161,7 +172,9 @@ pub(crate) fn parse_bars_response(
             .as_array()
             .ok_or_else(|| TencentError::Protocol("bar row must be an array".into()))?;
         let expected = if source.intraday { 8 } else { 6 };
-        if fields.len() != expected {
+        if fields.len() != expected
+            && !carries_dividend_annotation(fields, expected, source.intraday)
+        {
             return Err(TencentError::Protocol(format!(
                 "{} bar row has {} fields; expected {expected}",
                 source.key,
@@ -339,6 +352,54 @@ mod tests {
         assert_eq!(batch.records()[0].bar_start(), "2026-07-22");
         assert_eq!(batch.records()[1].close().get(), 15.89);
         assert_eq!(batch.records()[1].adjustment(), Adjustment::Unadjusted);
+    }
+
+    #[test]
+    fn accepts_the_dividend_annotation_tencent_appends_to_a_daily_row() {
+        // Live `sz000001` payload (2026-10-22): the ex-dividend row carries a
+        // seventh object describing the corporate action. Dropping it must not
+        // fail the instrument.
+        let fixture = br#"{"code":0,"msg":"","data":{"sz000001":{"day":[["2026-09-23","11.431","11.351","11.461","11.301","906726.000"],["2026-09-24","11.350","11.300","11.470","11.290","1043819.000",{"nd":"2026","fh_sh":"2.49","djr":"2026-09-23","cqr":"2026-09-24","FHcontent":"10\u6d3e2.49\u5143"}]]}}}"#;
+        let batch = parse_bars_response(
+            fixture,
+            "sz000001",
+            BarInterval::Day,
+            2,
+            &instrument(),
+            "observed",
+        )
+        .unwrap();
+        assert_eq!(batch.records().len(), 2);
+        assert_eq!(batch.records()[1].bar_start(), "2026-09-24");
+        assert_eq!(batch.records()[1].close().get(), 11.30);
+    }
+
+    #[test]
+    fn rejects_a_non_object_trailing_daily_field() {
+        let fixture = br#"{"code":0,"data":{"sh600396":{"day":[["2026-07-23","15.30","15.89","16.35","14.85","3326679","extra"]]}}}"#;
+        assert!(parse_bars_response(
+            fixture,
+            "sh600396",
+            BarInterval::Day,
+            1,
+            &instrument(),
+            "observed"
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn rejects_a_dividend_annotation_on_an_intraday_row() {
+        let fixture = br#"{"code":0,"data":{"sh600396":{"m5":[["202607231125","15.78","15.97","15.97","15.75","18315.00",{},"12.44",{"nd":"2026"}]]}}}"#;
+        assert!(parse_bars_response(
+            fixture,
+            "sh600396",
+            BarInterval::Minute5,
+            1,
+            &instrument(),
+            "observed"
+        )
+        .is_err());
     }
 
     #[test]

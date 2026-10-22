@@ -1,0 +1,79 @@
+{
+  "captured_at": "2026-10-22T15:56+08:00",
+  "endpoint": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=<symbol>,day,,,60,none",
+  "note": "unadjusted rows, one 7-element row per instrument on its ex-dividend day",
+  "samples": {
+    "sz000001": {
+      "rows": 61,
+      "field_counts": [
+        6,
+        7
+      ],
+      "dividend_rows": [
+        [
+          "2026-09-24",
+          "11.350",
+          "11.300",
+          "11.470",
+          "11.290",
+          "1043819.000",
+          {
+            "nd": "2026",
+            "fh_sh": "2.49",
+            "djr": "2026-09-23",
+            "cqr": "2026-09-24",
+            "FHcontent": "10派2.49元"
+          }
+        ]
+      ]
+    },
+    "sz000063": {
+      "rows": 61,
+      "field_counts": [
+        6,
+        7
+      ],
+      "dividend_rows": [
+        [
+          "2026-07-29",
+          "33.790",
+          "34.080",
+          "34.220",
+          "33.380",
+          "1116235.000",
+          {
+            "nd": "2025",
+            "fh_sh": "4.11",
+            "djr": "2026-07-28",
+            "cqr": "2026-07-29",
+            "FHcontent": "10派4.11元"
+          }
+        ]
+      ]
+    },
+    "sh601398": {
+      "rows": 61,
+      "field_counts": [
+        6,
+        7
+      ],
+      "dividend_rows": [
+        [
+          "2026-10-21",
+          "8.430",
+          "8.450",
+          "8.480",
+          "8.330",
+          "3000528.000",
+          {
+            "nd": "2026",
+            "fh_sh": "1.511",
+            "djr": "2026-10-20",
+            "cqr": "2026-10-21",
+            "FHcontent": "10派1.511元"
+          }
+        ]
+      ]
+    }
+  }
+}
