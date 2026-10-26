@@ -164,10 +164,17 @@ OP_TABLE = [
      "params": {}},
 ]
 
-# Op 19 is implemented on neither side of the frozen table; probing it is
-# optional and off by default (audit section 5.4: grpc 12, not in the 40).
+# Op 19 is served by the Windows gRPC server (Cninfo/Sse/Szse arms, scope
+# "whole-market announcements for an explicit bounded date range"); it is
+# missing only from the frozen LocalBridgeV1 40-op table, which is why a
+# bridge probe still answers UNIMPLEMENTED. The wire schema is the market
+# one: the old `news.market_announcements` seed was answered with
+# INVALID_ARGUMENT ("requires schema
+# magic.market.market_announcements.request version 1"), so the "grpc 12"
+# verdict in audit section 5.4 came from the stale seed, not from a missing
+# implementation. Probing stays optional and off by default.
 UNDECLARED_OPS = [
-    {"op": 19, "name": "MarketAnnouncements", "schema": "news.market_announcements", "version": 1,
+    {"op": 19, "name": "MarketAnnouncements", "schema": "magic.market.market_announcements.request", "version": 1,
      "params": {"start": "2026-09-01", "end": DATE_PLACEHOLDER, "limit": 300}},
 ]
 
