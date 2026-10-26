@@ -1,0 +1,256 @@
+{
+  "generated_at": "2026-10-26T19:38:58",
+  "source": "qt.gtimg.cn quote + web.ifzq.gtimg.cn qfq day + C:/new_tdx64 vipdoc + Mac stock_analysis.db",
+  "codes": {
+    "sz000016": {
+      "quote": {
+        "name": "*ST康佳A",
+        "price": "2.46",
+        "prev_close": "2.46",
+        "open": "0.00",
+        "volume_lots": "0",
+        "quote_time": "20261026091000",
+        "change_pct": "0.00",
+        "high": "0.00",
+        "low": "0.00"
+      },
+      "kline": {
+        "rows": 3,
+        "last_dates": [
+          "2026-09-01",
+          "2026-09-02",
+          "2026-09-03"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 38752,
+        "mtime": "2026-09-03 16:00"
+      },
+      "db": {
+        "max_date": "2026-09-03",
+        "rows": 1211,
+        "bar_1026": null
+      }
+    },
+    "sz002717": {
+      "quote": {
+        "name": "*ST岭南",
+        "price": "0.45",
+        "prev_close": "0.45",
+        "open": "0.00",
+        "volume_lots": "0",
+        "quote_time": "20261026161445",
+        "change_pct": "0.00",
+        "high": "0.00",
+        "low": "0.00"
+      },
+      "kline": {
+        "rows": 24,
+        "last_dates": [
+          "2026-10-08",
+          "2026-10-09",
+          "2026-10-12"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 40000,
+        "mtime": "2026-10-13 08:24"
+      },
+      "db": {
+        "max_date": "2026-10-12",
+        "rows": 1250,
+        "bar_1026": null
+      }
+    },
+    "sz301314": {
+      "quote": {
+        "name": "科瑞思",
+        "price": "56.14",
+        "prev_close": "46.78",
+        "open": "56.14",
+        "volume_lots": "7931",
+        "quote_time": "20261026161454",
+        "change_pct": "20.01",
+        "high": "56.14",
+        "low": "56.14"
+      },
+      "kline": {
+        "rows": 24,
+        "last_dates": [
+          "2026-10-08",
+          "2026-10-09",
+          "2026-10-12"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 27424,
+        "mtime": "2026-10-26 16:01"
+      },
+      "db": {
+        "max_date": "2026-10-26",
+        "rows": 857,
+        "bar_1026": [
+          "2026-10-26",
+          56.14,
+          56.14,
+          56.14,
+          56.14,
+          7931.3,
+          null,
+          "tdx_day",
+          "2026-10-26 08:06:41"
+        ]
+      }
+    },
+    "sz301468": {
+      "quote": {
+        "name": "博盈特焊",
+        "price": "28.14",
+        "prev_close": "28.14",
+        "open": "0.00",
+        "volume_lots": "0",
+        "quote_time": "20261026161445",
+        "change_pct": "0.00",
+        "high": "0.00",
+        "low": "0.00"
+      },
+      "kline": {
+        "rows": 28,
+        "last_dates": [
+          "2026-10-14",
+          "2026-10-15",
+          "2026-10-16"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 25024,
+        "mtime": "2026-10-17 10:25"
+      },
+      "db": {
+        "max_date": "2026-10-16",
+        "rows": 782,
+        "bar_1026": null
+      }
+    },
+    "sh601059": {
+      "quote": {
+        "name": "信达证券",
+        "price": "15.56",
+        "prev_close": "15.56",
+        "open": "0.00",
+        "volume_lots": "0",
+        "quote_time": "20261026090000",
+        "change_pct": "0.00",
+        "high": "0.00",
+        "low": "0.00"
+      },
+      "kline": {
+        "rows": 10,
+        "last_dates": [
+          "2026-09-10",
+          "2026-09-11",
+          "2026-09-14"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 27552,
+        "mtime": "2026-09-15 09:14"
+      },
+      "db": {
+        "max_date": "2026-09-14",
+        "rows": 861,
+        "bar_1026": null
+      }
+    },
+    "sh601198": {
+      "quote": {
+        "name": "东兴证券",
+        "price": "13.06",
+        "prev_close": "13.06",
+        "open": "0.00",
+        "volume_lots": "0",
+        "quote_time": "20261026090000",
+        "change_pct": "0.00",
+        "high": "0.00",
+        "low": "0.00"
+      },
+      "kline": {
+        "rows": 10,
+        "last_dates": [
+          "2026-09-10",
+          "2026-09-11",
+          "2026-09-14"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 39104,
+        "mtime": "2026-09-15 09:14"
+      },
+      "db": {
+        "max_date": "2026-09-14",
+        "rows": 1222,
+        "bar_1026": null
+      }
+    },
+    "sh601326": {
+      "quote": {
+        "name": "秦港股份",
+        "price": "3.57",
+        "prev_close": "3.57",
+        "open": "0.00",
+        "volume_lots": "0",
+        "quote_time": "20261026161443",
+        "change_pct": "0.00",
+        "high": "0.00",
+        "low": "0.00"
+      },
+      "kline": {
+        "rows": 30,
+        "last_dates": [
+          "2026-10-16",
+          "2026-10-19",
+          "2026-10-20"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 40384,
+        "mtime": "2026-10-20 16:01"
+      },
+      "db": {
+        "max_date": "2026-10-20",
+        "rows": 1262,
+        "bar_1026": null
+      }
+    },
+    "sh688496": {
+      "quote": {
+        "name": "*ST清越",
+        "price": "0.58",
+        "prev_close": "0.58",
+        "open": "0.00",
+        "volume_lots": "0",
+        "quote_time": "20261026161433",
+        "change_pct": "0.00",
+        "high": "0.00",
+        "low": "0.00"
+      },
+      "kline": {
+        "rows": 8,
+        "last_dates": [
+          "2026-09-08",
+          "2026-09-09",
+          "2026-09-10"
+        ]
+      },
+      "tdx_day_file": {
+        "bytes": 28672,
+        "mtime": "2026-09-12 16:11"
+      },
+      "db": {
+        "max_date": "2026-09-10",
+        "rows": 896,
+        "bar_1026": null
+      }
+    }
+  }
+}
