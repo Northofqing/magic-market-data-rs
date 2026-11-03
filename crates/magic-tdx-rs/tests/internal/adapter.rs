@@ -1473,10 +1473,13 @@ fn normalizes_corporate_actions_in_range_order_with_shared_evidence() {
             source_action((2023, 6, 1), 11, 2.0),
             source_action((2024, 6, 1), 11, 2.0),
             source_action((2025, 6, 1), 1, 2.0),
+            source_action((2025, 7, 1), 99, 0.0),
             source_action((2026, 6, 1), 12, 0.5),
+            source_action((2027, 6, 1), 1, 2.0),
         ],
     )
     .unwrap();
+    // Unknown category 99 and future 2027 are skipped; neither may reject the stock.
     assert_eq!(batch.records().len(), 3);
     assert_eq!(batch.records()[0].effective_on().as_str(), "2024-06-01");
     assert_eq!(
@@ -1526,7 +1529,8 @@ fn corporate_action_normalization_accepts_monotonic_source_directions_but_reject
 }
 
 #[test]
-fn corporate_action_normalization_preserves_verified_empty_and_rejects_bad_rows() {
+fn corporate_action_normalization_preserves_verified_empty_and_skips_unknown_categories_but_rejects_bad_dates(
+) {
     let request = CorporateActionRequest::new(instrument("600001"));
     let empty = normalize_corporate_actions("test", &request, Vec::new()).unwrap();
     assert!(empty.records().is_empty());
@@ -1536,12 +1540,10 @@ fn corporate_action_normalization_preserves_verified_empty_and_rejects_bad_rows(
     assert!(
         normalize_corporate_actions("test", &request, vec![duplicate.clone(), duplicate],).is_err()
     );
-    assert!(normalize_corporate_actions(
-        "test",
-        &request,
-        vec![source_action((2025, 6, 1), 99, 2.0)],
-    )
-    .is_err());
+    let unknown =
+        normalize_corporate_actions("test", &request, vec![source_action((2025, 6, 1), 99, 2.0)])
+            .unwrap();
+    assert!(unknown.records().is_empty());
     assert!(normalize_corporate_actions(
         "test",
         &request,
@@ -1551,7 +1553,7 @@ fn corporate_action_normalization_preserves_verified_empty_and_rejects_bad_rows(
 }
 
 #[test]
-fn corporate_action_normalization_validates_all_categories_before_range_projection() {
+fn corporate_action_normalization_skips_unknown_categories_before_range_projection() {
     let request = CorporateActionRequest::new(instrument("600001"))
         .with_range(
             IsoDate::new("2024-01-01").unwrap(),
@@ -1574,9 +1576,8 @@ fn corporate_action_normalization_validates_all_categories_before_range_projecti
 
     let outside_unknown =
         normalize_corporate_actions("test", &request, vec![source_action((2023, 6, 1), 99, 0.0)])
-            .unwrap_err();
-    assert!(matches!(outside_unknown, TdxError::InvalidData(_)));
-    assert!(outside_unknown.to_string().contains("category 99"));
+            .unwrap();
+    assert!(outside_unknown.records().is_empty());
 
     let mut outside_bad_schema = source_action((2023, 6, 1), 11, 2.0);
     outside_bad_schema.suogu = None;
@@ -1591,6 +1592,26 @@ fn corporate_action_normalization_validates_all_categories_before_range_projecti
         normalize_corporate_actions("test", &request, vec![outside_bad_capital]).unwrap_err();
     assert!(matches!(error, TdxError::InvalidData(_)));
     assert!(error.to_string().contains("total-after"));
+}
+
+#[test]
+fn corporate_action_normalization_skips_unknown_category_even_out_of_order() {
+    let request = CorporateActionRequest::new(instrument("600001"));
+    let batch = normalize_corporate_actions(
+        "test",
+        &request,
+        vec![
+            source_action((2026, 6, 1), 1, 2.0),
+            // Unknown category is ignored before source-order bookkeeping, so it
+            // cannot turn an otherwise monotonic packet into a reversal error.
+            source_action((2024, 6, 1), 99, 0.0),
+            source_action((2025, 6, 1), 1, 2.0),
+        ],
+    )
+    .unwrap();
+    assert_eq!(batch.records().len(), 2);
+    assert_eq!(batch.records()[0].effective_on().as_str(), "2025-06-01");
+    assert_eq!(batch.records()[1].effective_on().as_str(), "2026-06-01");
 }
 
 #[test]

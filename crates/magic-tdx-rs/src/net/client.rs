@@ -945,15 +945,13 @@ impl TdxHqClient {
         // 日K线空响应自动重试 (仅对日K及以上周期，分钟线不重试)
         let should_retry_empty = category >= 4;
         // 服务器谎报行数 (声明 N 行却一个字节都不给) 是服务器故障, 与周期无关,
-        // 所以每个周期都要换台。预算单列, 不改动分钟线的空响应语义。
-        let max_attempts = if should_retry_empty {
-            EMPTY_RETRY_ATTEMPTS
-        } else {
-            SERVER_FAULT_ATTEMPTS
-        };
+        // 所以每个周期都要换台。服务器故障与普通空响应是两个独立预算:
+        // 前者最多追 8 台, 后者最多 3 次; 不能把日线的空响应预算当成故障预算。
+        let max_attempts = SERVER_FAULT_ATTEMPTS;
 
         let mut bars = Vec::new();
         let mut retry_count = 0;
+        let mut empty_count = 0;
         let mut faulty_servers: Vec<(String, u16)> = Vec::new();
 
         for attempt in 0..max_attempts {
@@ -1012,25 +1010,27 @@ impl TdxHqClient {
 
             // 空响应，尝试切换服务器 (debug 级别，减少噪音)
             retry_count += 1;
+            empty_count += 1;
             logd!(
                 "hq",
                 "attempt {}/{}: empty K-line for {}, switching server",
-                attempt + 1,
-                max_attempts,
+                empty_count,
+                EMPTY_RETRY_ATTEMPTS,
                 code
             );
 
-            if attempt < max_attempts - 1 {
-                self.reconnect_to_another_server(&[]);
+            if empty_count >= EMPTY_RETRY_ATTEMPTS {
+                break;
             }
+            self.reconnect_to_another_server(&[]);
         }
 
         // 仅在所有重试都失败时输出警告
-        if bars.is_empty() && should_retry_empty && retry_count > 0 {
+        if bars.is_empty() && should_retry_empty && empty_count > 0 {
             logw!(
                 "hq",
                 "all {} attempts returned empty K-line for {}",
-                max_attempts,
+                empty_count,
                 code
             );
         } else if retry_count > 0 && !bars.is_empty() {

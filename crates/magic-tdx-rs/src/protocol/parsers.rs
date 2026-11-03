@@ -1239,7 +1239,21 @@ pub fn parse_xdxr_info(body: &[u8]) -> Result<Vec<XdXrInfo>> {
             .and_then(|value| value.checked_add(month * 100))
             .and_then(|value| value.checked_add(day))
             .ok_or_else(|| TdxError::InvalidData("XDXR date overflows u32".into()))?;
-        validate_compact_source_date(compact_date, "XDXR effective date")?;
+        // 2026-10-25：XDXR 会带「已公告但尚未生效」的行动（如 10-28 除权），
+        // 以前按 today 判未来 → 整只票解析失败。这里只校验日期格式，是否落在
+        // 查询窗口内由 adapter 过滤（见 adapter.rs 的 effective_on 判断）。
+        {
+            let text = format!("{compact_date:08}");
+            if text.len() != 8 {
+                return Err(TdxError::InvalidData(
+                    "XDXR effective date must contain exactly eight digits".into(),
+                ));
+            }
+            let iso = format!("{}-{}-{}", &text[0..4], &text[4..6], &text[6..8]);
+            magic_market_core::IsoDate::new(iso).map_err(|error| {
+                TdxError::InvalidData(format!("invalid XDXR effective date: {error}"))
+            })?;
+        }
 
         // category (u8)
         let category = body[pos] as u32;

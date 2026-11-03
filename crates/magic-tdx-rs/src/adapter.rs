@@ -2018,27 +2018,14 @@ pub(crate) fn normalize_corporate_actions(
         .map_err(|error| {
             TdxError::InvalidData(format!("invalid TDX corporate-action date: {error}"))
         })?;
+        // 2026-10-25：窗口外（已公告但尚未生效）的行动以前会让整批 reject，
+        // 导致该票历史行动也拿不到。查询窗口是闭区间；窗口之后的记录不属于
+        // 本次结果，但不应连坐整票。
         if &effective_on > admission_as_of {
-            return Err(TdxError::InvalidData(format!(
-                "TDX corporate-action date {} is in the future",
-                effective_on.as_str()
-            )));
+            continue;
         }
-        if let Some(previous) = &previous_effective_on {
-            let ordering = previous.cmp(&effective_on);
-            if ordering != std::cmp::Ordering::Equal {
-                match source_order {
-                    Some(expected) if expected != ordering => {
-                        return Err(TdxError::InvalidData(
-                            "TDX corporate-action packet reverses its source date order".into(),
-                        ));
-                    }
-                    None => source_order = Some(ordering),
-                    _ => {}
-                }
-            }
-        }
-        previous_effective_on = Some(effective_on.clone());
+        // 未知类别是来源的开放集合（实测出现 15）。先分类，未知就跳过，
+        // 且不要让它参与后续排序/去重，否则一条未知记录仍可能拖垮整票。
         let category = match record.category {
             1 => CorporateActionCategory::Distribution,
             2 => CorporateActionCategory::BonusRightsListing,
@@ -2054,12 +2041,23 @@ pub(crate) fn normalize_corporate_actions(
             12 => CorporateActionCategory::NonTradableReverseSplit,
             13 => CorporateActionCategory::SubscriptionWarrantGrant,
             14 => CorporateActionCategory::PutWarrantGrant,
-            value => {
-                return Err(TdxError::InvalidData(format!(
-                    "TDX returned unknown XDXR category {value}"
-                )));
-            }
+            _ => continue,
         };
+        if let Some(previous) = &previous_effective_on {
+            let ordering = previous.cmp(&effective_on);
+            if ordering != std::cmp::Ordering::Equal {
+                match source_order {
+                    Some(expected) if expected != ordering => {
+                        return Err(TdxError::InvalidData(
+                            "TDX corporate-action packet reverses its source date order".into(),
+                        ));
+                    }
+                    None => source_order = Some(ordering),
+                    _ => {}
+                }
+            }
+        }
+        previous_effective_on = Some(effective_on.clone());
         if !identities.insert((effective_on.clone(), category)) {
             return Err(TdxError::InvalidData(format!(
                 "TDX returned duplicate {:?} action on {}",

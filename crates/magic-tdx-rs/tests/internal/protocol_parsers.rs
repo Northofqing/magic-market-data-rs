@@ -836,9 +836,11 @@ fn xdxr_rejects_declared_count_truncation_and_trailing_bytes() {
 }
 
 #[test]
-fn xdxr_rejects_invalid_dates_and_non_finite_values() {
+fn xdxr_rejects_invalid_calendar_dates_and_non_finite_values_but_accepts_future_effective_dates() {
     assert!(parse_xdxr_info(&xdxr_packet(20260231, 11, 2.0)).is_err());
-    assert!(parse_xdxr_info(&xdxr_packet(99991231, 11, 2.0)).is_err());
+    // Announced-but-not-effective corporate actions are valid parser input;
+    // the adapter filters them against the request's admission boundary.
+    assert!(parse_xdxr_info(&xdxr_packet(99991231, 11, 2.0)).is_ok());
     assert!(parse_xdxr_info(&xdxr_packet(20260101, 11, f32::NAN)).is_err());
     assert!(parse_xdxr_info(&xdxr_packet(20260101, 11, f32::INFINITY)).is_err());
 }
