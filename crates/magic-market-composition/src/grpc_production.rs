@@ -6375,6 +6375,22 @@ fn map_hithink_error(operation: Operation, error: &HithinkError) -> ServiceError
             ProviderFailureKind::ResponseInvalid,
             "category=decode".into(),
         ),
+        HithinkError::Protocol(message)
+            if matches!(
+                operation,
+                Operation::Auctions | Operation::CurrentAuctionObservations
+            ) =>
+        {
+            let detail = message
+                .chars()
+                .filter(|character| !character.is_control())
+                .take(256)
+                .collect::<String>();
+            (
+                ProviderFailureKind::ResponseInvalid,
+                format!("category=protocol {detail}"),
+            )
+        }
         HithinkError::Protocol(_) | HithinkError::Core(_) => (
             ProviderFailureKind::ResponseInvalid,
             "category=protocol".into(),

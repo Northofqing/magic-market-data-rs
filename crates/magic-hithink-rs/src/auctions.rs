@@ -283,9 +283,11 @@ fn normalize_observations(
         "final" => CurrentAuctionDataStatus::Final,
         "suspended" => CurrentAuctionDataStatus::Suspended,
         _ => {
-            return Err(HithinkError::Protocol(
-                "auction response has an unknown data_status".into(),
-            ))
+            return Err(HithinkError::Protocol(format!(
+                "auction_validation=unknown_data_status requested_stage={} observed_data_status={}",
+                requested_stage.as_query_value(),
+                response.data.data_status,
+            )))
         }
     };
     // Fuyao reports `matched` between the 09:25 match and the later `closed`
@@ -294,10 +296,12 @@ fn normalize_observations(
     // status is still self-contradictory and fails closed.
     let final_phase_is_valid = matches!(response.data.auction_phase.as_str(), "matched" | "closed");
     if data_status == CurrentAuctionDataStatus::Final && !final_phase_is_valid {
-        return Err(HithinkError::Protocol(
-            "final auction response reports an auction phase that is neither matched nor closed"
-                .into(),
-        ));
+        return Err(HithinkError::Protocol(format!(
+            "auction_validation=final_phase_invalid requested_stage={} observed_data_status={} observed_phase={}",
+            requested_stage.as_query_value(),
+            response.data.data_status,
+            response.data.auction_phase,
+        )));
     }
     let state_matches_request = matches!(
         (requested_stage, data_status),
@@ -306,14 +310,19 @@ fn normalize_observations(
             | (_, CurrentAuctionDataStatus::Suspended)
     );
     if !state_matches_request {
-        return Err(HithinkError::Protocol(
-            "auction response state contradicts the requested stage".into(),
-        ));
+        return Err(HithinkError::Protocol(format!(
+            "auction_validation=stage_mismatch requested_stage={} observed_data_status={}",
+            requested_stage.as_query_value(),
+            response.data.data_status,
+        )));
     }
     if response.data.total != instruments.len() || response.data.item.len() != instruments.len() {
-        return Err(HithinkError::Protocol(
-            "auction response does not contain exactly one row per requested instrument".into(),
-        ));
+        return Err(HithinkError::Protocol(format!(
+            "auction_validation=row_count_mismatch requested_count={} observed_total={} observed_items={}",
+            instruments.len(),
+            response.data.total,
+            response.data.item.len(),
+        )));
     }
 
     let batch_id = response.request_id;
@@ -403,7 +412,7 @@ fn optional_observed_price(value: Option<f64>, field: &str) -> Result<Option<Pri
         .map(|value| {
             if !value.is_finite() || value < 0.0 {
                 return Err(HithinkError::Protocol(format!(
-                    "{field} must be finite and non-negative"
+                    "auction_validation=field_invalid field={field} reason=must_be_finite_and_non_negative"
                 )));
             }
             if value == 0.0 {
@@ -426,9 +435,9 @@ fn optional_ratio(
         .map(|value| {
             if !value.is_finite() || (nonnegative_only && value < 0.0) {
                 return Err(HithinkError::Protocol(format!(
-                    "{field} must be finite{}",
+                    "auction_validation=field_invalid field={field} reason=must_be_finite{}",
                     if nonnegative_only {
-                        " and non-negative"
+                        "_and_non_negative"
                     } else {
                         ""
                     }
@@ -443,7 +452,7 @@ fn nonnegative(value: f64, field: &str) -> Result<f64, HithinkError> {
     FiniteNumber::new(value)?;
     if value < 0.0 {
         return Err(HithinkError::Protocol(format!(
-            "{field} must be non-negative"
+            "auction_validation=field_invalid field={field} reason=must_be_non_negative"
         )));
     }
     Ok(value)
@@ -581,7 +590,7 @@ mod tests {
         {
             Err(HithinkError::Protocol(message)) => assert_eq!(
                 message,
-                "final auction response reports an auction phase that is neither matched nor closed"
+                "auction_validation=final_phase_invalid requested_stage=final observed_data_status=final observed_phase=matching"
             ),
             _ => panic!("expected a Protocol error for a self-contradictory final state"),
         }
@@ -598,7 +607,7 @@ mod tests {
         {
             Err(HithinkError::Protocol(message)) => assert_eq!(
                 message,
-                "auction response state contradicts the requested stage"
+                "auction_validation=stage_mismatch requested_stage=live observed_data_status=final"
             ),
             _ => panic!("expected a Protocol error for a stage conflict"),
         }
@@ -770,5 +779,55 @@ mod tests {
             Err(HithinkError::Unsupported(_))
         ));
         assert!(observed.requested_urls().is_empty());
+    }
+
+    #[test]
+    fn stage_mismatch_carries_requested_and_observed_state() {
+        let client = HithinkClient::with_transport(
+            "test_key",
+            FixtureTransport::new(vec![response(vec![item("600519.SH", "600519")])]),
+        )
+        .unwrap();
+
+        match client
+            .current_auction_observations(&[instrument("600519")], CurrentAuctionStage::Live)
+        {
+            Err(HithinkError::Protocol(message)) => {
+                assert!(message.contains("auction_validation=stage_mismatch"));
+                assert!(message.contains("requested_stage=live"));
+                assert!(message.contains("observed_data_status=final"));
+            }
+            _ => panic!("expected a stage mismatch protocol error"),
+        }
+    }
+
+    #[test]
+    fn row_count_mismatch_carries_expected_and_observed_counts() {
+        let client = HithinkClient::with_transport(
+            "test_key",
+            FixtureTransport::new(vec![success(
+                "auction-short",
+                json!({
+                    "timestamp": 1787386686058_i64,
+                    "auction_phase": "closed",
+                    "data_status": "final",
+                    "total": 1,
+                    "item": []
+                }),
+            )]),
+        )
+        .unwrap();
+
+        match client
+            .current_auction_observations(&[instrument("600519")], CurrentAuctionStage::Final)
+        {
+            Err(HithinkError::Protocol(message)) => {
+                assert!(message.contains("auction_validation=row_count_mismatch"));
+                assert!(message.contains("requested_count=1"));
+                assert!(message.contains("observed_total=1"));
+                assert!(message.contains("observed_items=0"));
+            }
+            _ => panic!("expected a row count protocol error"),
+        }
     }
 }

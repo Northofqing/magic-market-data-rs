@@ -2335,3 +2335,37 @@ fn provider_failures_preserve_retry_and_precondition_categories() {
             && provider_reason == "category=protocol message=telegraph row identity changed"
     ));
 }
+
+#[test]
+fn auction_validation_detail_is_preserved_for_current_auction_observations() {
+    let detail = "auction_validation=row_count_mismatch requested_count=50 observed_total=49 observed_items=49";
+    match provider_error(
+        Operation::CurrentAuctionObservations,
+        HithinkError::Protocol(detail.into()),
+    ) {
+        ServiceError::ProviderFailure {
+            provider,
+            kind: ProviderFailureKind::ResponseInvalid,
+            provider_reason,
+            ..
+        } => {
+            assert_eq!(provider, "HithinkFinance");
+            assert_eq!(provider_reason, format!("category=protocol {detail}"));
+        }
+        _ => panic!("expected a response-invalid provider failure"),
+    }
+}
+
+#[test]
+fn auction_validation_detail_is_not_attached_to_non_auction_operations() {
+    let detail = "auction_validation=row_count_mismatch requested_count=50 observed_total=49 observed_items=49";
+    match provider_error(
+        Operation::MarketStatistics,
+        HithinkError::Protocol(detail.into()),
+    ) {
+        ServiceError::ProviderFailure {
+            provider_reason, ..
+        } => assert_eq!(provider_reason, "category=protocol"),
+        _ => panic!("expected a response-invalid provider failure"),
+    }
+}
