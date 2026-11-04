@@ -340,6 +340,25 @@ listener PID 105832。身份 0.2.0 / `63d488cbb28c719be4060d7766b77f92632608a2` 
 线上验证（2026-10-22 09:10 竞价前）：`RealtimeQuotes(600519, Sina)` →
 `FAILED_PRECONDITION` + `…1 instrument(s): 600519`；同票 `Tencent` 仍正常返回。
 
+### 2026-11-04 部署记录：Hithink 竞价校验诊断
+
+`5b45768`：为 `Auctions` / `CurrentAuctionObservations` 的 Hithink 校验失败增加服务端
+诊断原因。只把仓库生成的 `auction_validation=...` 文本（阶段、`data_status`、
+`auction_phase`、请求/实际行数、字段名）写入 `provider_reason`，去掉控制字符并限制
+256 字符；其他 operation 仍为 `category=protocol`。对 Mac 暴露的错误码、message 和
+proto 均未变化，Mac 仍只看到 `provider_response_invalid`；这不是 Hithink 原始报文留存。
+
+部署：`stop.ps1` → `bin` ↔ `bin.backup-93930f46` → `start.ps1`，listener PID 46312，
+tdx-agent PID 22396。身份 `0.2.0` / `5b457681be538304d35cd0625021e669e6458874` /
+`baca4ddb35c2be3456554fa9491e2cd52e319302a3bd6291f710766f22be5119`（不变）/
+`e1d3f0ee37e5f0b5543f4f14fb5c0c1dec969c9a6f32c7623d7ea2e9dd1d5e9e`。
+`CurrentAuctionObservations` 600519 `final` 实测 `records=1 complete=1
+selected_provider=HithinkFinance`；`RealtimeQuotes` 600519 实测成功。
+回滚：`stop.ps1` → `bin` 与 `bin.backup-93930f46` 互换 → `start.ps1`。
+
+2026-11-04 09:25 的原始 Hithink 响应在旧进程内未落盘，无法事后恢复；本次诊断只对
+后续失败生效。2026-11-05 09:24:30–09:27:00 的原始报文抓取任务仍按计划运行。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
