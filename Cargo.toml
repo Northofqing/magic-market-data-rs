@@ -48,7 +48,7 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/Northofqing/magic-market-data-rs"
 [workspace.dependencies]
-calamine = { version = "0.36.1", default-features = false }
+calamine = { version = "0.38.0", default-features = false }
 encoding_rs = "0.8"
 prost = "=0.14.3"
 regex = "1"
@@ -58,7 +58,7 @@ sha2 = "0.10.9"
 thiserror = "2"
 # Per-crate declarations add only the features they need on top of these bases.
 time = { version = "=0.3.54", default-features = false }
-tokio = "=1.52.3"
+tokio = "=1.54.1"
 tonic = { version = "=0.14.6", default-features = false }
 ureq = { version = "=2.12.1", default-features = false }
 url = "=2.5.4"
