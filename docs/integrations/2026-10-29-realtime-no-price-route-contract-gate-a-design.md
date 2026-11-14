@@ -148,5 +148,5 @@ forming daily bar、blocking cancellation 和 I2/I6 边界不在本设计内。
 
 - 2026-11-01：用户确认“谁缺报谁”；D1=方案 A。
 - 约束：不合并名单、不用最终臂代表全部、不在 app 重复校验；单 Provider 顶层字段保持。
-- 2026-11-14：Gate B/C 实施完成（service 闭合表 + 每 attempt 名单、proto 字段 7、app 一对一映射、BR-074 与外部文档、示例 fixture），descriptor `3ee2cd2df741c1a19ce3dadf86f851a3b766016bf2f8f0ecf4d421afb00548f3`；未部署。
+- 2026-11-14：Gate B/C 实施完成（service 闭合表 + 每 attempt 名单、proto 字段 7、app 一对一映射、BR-074 与外部文档、示例 fixture），descriptor `3ee2cd2df741c1a19ce3dadf86f851a3b766016bf2f8f0ecf4d421afb00548f3`；未部署。提交：8005384（service）、4847a3b（grpc/wire/规则）、7140498（example）、4465c32（依赖）；Gate C 证据见 `docs/evidence/2026-10-29-realtime-no-price-route-remediation/README.md`。
 - 后续：部署需 Gate D 授权，并生成新 bundle、完成 Mac 正负例联调后才进入切换。
