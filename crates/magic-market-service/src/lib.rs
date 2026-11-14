@@ -938,6 +938,7 @@ fn provider_attempt_state_is_valid(
                     "authentication_rejected"
                         | "query_rejected"
                         | "response_invalid"
+                        | "no_last_traded_price"
                         | "invalid_request"
                         | "unsupported"
                         | "unauthenticated"
