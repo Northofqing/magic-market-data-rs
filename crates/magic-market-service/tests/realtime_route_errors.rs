@@ -76,3 +76,61 @@ fn fast_no_price_does_not_preempt_slow_success() {
         .expect("the slow arm must still be able to win");
     assert_eq!(result.provider, "Tdx");
 }
+
+#[test]
+fn each_attempt_reports_its_own_no_price_instruments() {
+    let mut registry = OperationRegistry::all_unadmitted("missing");
+    registry
+        .register_handler(quote_capability("Sina"), |_| {
+            Err(no_price("Sina", &["600519"]))
+        })
+        .unwrap();
+    registry
+        .register_handler(quote_capability("Tencent"), |_| {
+            Err(no_price("Tencent", &["000016"]))
+        })
+        .unwrap();
+
+    let error = registry.execute(command()).unwrap_err();
+    let ServiceError::ProviderRouteFailure { attempts, .. } = error else {
+        panic!("expected a provider route failure");
+    };
+    assert_eq!(attempts.len(), 2);
+    assert_eq!(
+        attempts[0].instruments().to_vec(),
+        vec!["600519".to_owned()]
+    );
+    assert_eq!(
+        attempts[1].instruments().to_vec(),
+        vec!["000016".to_owned()]
+    );
+}
+
+#[test]
+fn a_no_price_attempt_keeps_its_list_when_the_other_arm_is_unavailable() {
+    let mut registry = OperationRegistry::all_unadmitted("missing");
+    registry
+        .register_handler(quote_capability("Sina"), |_| {
+            Err(no_price("Sina", &["600519"]))
+        })
+        .unwrap();
+    registry
+        .register_handler(quote_capability("Tencent"), |_| {
+            Err(ServiceError::Unavailable {
+                operation: Operation::RealtimeQuotes,
+                reason: "temporary outage".to_owned(),
+            })
+        })
+        .unwrap();
+
+    let error = registry.execute(command()).unwrap_err();
+    let ServiceError::ProviderRouteFailure { attempts, .. } = error else {
+        panic!("expected a provider route failure");
+    };
+    assert_eq!(attempts.len(), 2);
+    assert_eq!(
+        attempts[0].instruments().to_vec(),
+        vec!["600519".to_owned()]
+    );
+    assert!(attempts[1].instruments().is_empty());
+}

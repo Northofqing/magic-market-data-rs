@@ -4467,7 +4467,6 @@ fn map_index_quote_router_error(error: RouterError) -> ServiceError {
             operation: Operation::IndexQuotes,
             exhausted,
             attempts,
-            instruments: Vec::new(),
         },
         Ok(_) => ServiceError::Internal("provider route failure has no attempts".to_owned()),
         Err(error) => error,

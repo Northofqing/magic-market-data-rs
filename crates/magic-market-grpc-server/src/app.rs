@@ -950,12 +950,11 @@ fn unix_ms_now() -> u64 {
 }
 
 fn status_from_error(request_id: &str, operation: Operation, error: ServiceError) -> Status {
-    // The typed instrument list rides the same error as the human-readable
-    // reason, so the trailer field and the message are generated from one
-    // source. Only the final failing arm's list is exposed, never a merge.
+    // A single-provider no-price list rides the same error as the
+    // human-readable reason. Routed failures leave this field empty and carry
+    // each arm's list on its own attempt instead.
     let instruments = match &error {
         ServiceError::ProviderFailure { instruments, .. } => instruments.clone(),
-        ServiceError::ProviderRouteFailure { instruments, .. } => instruments.clone(),
         _ => Vec::new(),
     };
     let (
@@ -1293,6 +1292,7 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
                 reason_code: attempt.reason_code().to_owned(),
                 retryable: attempt.retryable(),
                 terminal: attempt.terminal(),
+                instruments: attempt.instruments().to_vec(),
             })
             .collect(),
     }
@@ -1760,7 +1760,7 @@ mod tests {
     }
 
     #[test]
-    fn provider_route_failure_exposes_only_the_final_arm_instruments() {
+    fn provider_route_failure_leaves_top_level_instruments_empty() {
         let status = status_from_error(
             "request-quote-route",
             Operation::RealtimeQuotes,
@@ -1773,7 +1773,6 @@ mod tests {
                     ProviderAttempt::new("Tencent".to_owned(), "failed", "transport", true, false)
                         .unwrap(),
                 ],
-                instruments: vec!["000001".to_owned()],
             },
         );
         let detail = v1::ErrorDetail::decode(
@@ -1786,7 +1785,75 @@ mod tests {
         )
         .unwrap();
         assert_eq!(detail.reason_code, "provider_route_exhausted");
-        assert_eq!(detail.instruments, ["000001"]);
+        assert!(detail.instruments.is_empty());
+        assert!(detail
+            .provider_attempts
+            .iter()
+            .all(|attempt| attempt.instruments.is_empty()));
+    }
+
+    #[test]
+    fn route_failure_reports_no_price_instruments_per_provider() {
+        fn capability(provider: &str) -> Capability {
+            Capability {
+                operation: Operation::RealtimeQuotes,
+                repository_admitted: true,
+                runtime_available: true,
+                provider: provider.to_owned(),
+                exact_scope: "A-share quote".to_owned(),
+                blocker: None,
+                diagnostic_available: false,
+            }
+        }
+        fn no_price(provider: &str, code: &str) -> ServiceError {
+            ServiceError::ProviderFailure {
+                operation: Operation::RealtimeQuotes,
+                provider: provider.to_owned(),
+                kind: ProviderFailureKind::NoLastTradedPrice,
+                provider_reason: "no last-traded price".to_owned(),
+                instruments: vec![code.to_owned()],
+            }
+        }
+
+        let payload =
+            CanonicalPayload::new("test.request", 1, br#"{"value":1}"#.to_vec(), 1024).unwrap();
+        let mut registry = OperationRegistry::all_unadmitted("missing");
+        registry
+            .register_handler(capability("Sina"), |_| Err(no_price("Sina", "600519")))
+            .unwrap();
+        registry
+            .register_handler(capability("Tencent"), |_| {
+                Err(no_price("Tencent", "000016"))
+            })
+            .unwrap();
+        let error = registry
+            .execute(
+                QueryCommand::new("route-no-price", Operation::RealtimeQuotes, None, payload)
+                    .unwrap(),
+            )
+            .unwrap_err();
+
+        let status = status_from_error("route-no-price", Operation::RealtimeQuotes, error);
+        let detail = v1::ErrorDetail::decode(
+            status
+                .metadata()
+                .get_bin(ERROR_DETAIL_METADATA_KEY)
+                .unwrap()
+                .to_bytes()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(detail.reason_code, "provider_route_exhausted");
+        assert!(detail.instruments.is_empty());
+        assert_eq!(detail.provider_attempts.len(), 2);
+        assert_eq!(
+            detail.provider_attempts[0].instruments,
+            vec!["600519".to_owned()]
+        );
+        assert_eq!(
+            detail.provider_attempts[1].instruments,
+            vec!["000016".to_owned()]
+        );
     }
 
     #[test]
@@ -1837,7 +1904,6 @@ mod tests {
                     ProviderAttempt::new("Tencent", "failed", "transport", true, false).unwrap(),
                     ProviderAttempt::new("Tdx", "rejected", "evidence", false, false).unwrap(),
                 ],
-                instruments: Vec::new(),
             },
         );
         assert_eq!(status.code(), Code::FailedPrecondition);
@@ -1886,7 +1952,6 @@ mod tests {
                 operation: Operation::RealtimeQuotes,
                 exhausted: true,
                 attempts,
-                instruments: Vec::new(),
             },
         );
 

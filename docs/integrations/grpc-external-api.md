@@ -1088,7 +1088,8 @@ v1 请求不再接受；具体 v2 字段、证据边界与失败语义见
 `magic-error-detail-bin` 中：request ID、operation、Provider、reason code、retryable、
 admission，以及可选的 `evidence_code`、`evidence_field`、`record_index`。有序路由失败还
 携带最多 16 个 `provider_attempts`，每项只有 ordinal、Provider、closed outcome/reason
-code、retryable 和 terminal；上游自由文本、URL、响应体与凭据永不进入该数组。
+code、retryable、terminal 和该臂自己的缺价名单 `instruments`；上游自由文本、URL、响应体
+与凭据永不进入该数组。
 
 `provider_attempts` 使用以下闭合合同：
 
@@ -1099,7 +1100,8 @@ code、retryable 和 terminal；上游自由文本、URL、响应体与凭据永
   64、无控制字符；客户端不得把未知字符串升级为可信 Provider。
 - `outcome=selected` 只允许 `reason_code=selected,retryable=false,terminal=false`。
 - `outcome=rejected` 只允许 `retryable=false,terminal=false`，reason 必须属于
-  `authentication_rejected`、`query_rejected`、`response_invalid`、`invalid_request`、
+  `authentication_rejected`、`query_rejected`、`response_invalid`、`no_last_traded_price`、
+  `invalid_request`、
   `unsupported`、`unauthenticated`、`permission_denied`、`provider_route_exhausted`、
   `provider_route_stopped`、`source_precondition`、`invalid_evidence`、`internal`、
   `transport`、`timeout`、`rate_limited`、`no_data`、`protocol`、`quality`、`evidence`、
@@ -1120,17 +1122,24 @@ JSON 投影示例（真实 wire 位于 `magic-error-detail-bin`）如下：
   "operation": "RealtimeQuotes",
   "reason_code": "provider_route_exhausted",
   "retryable": false,
-  "instruments": ["600396", "603915"],
+  "instruments": [],
   "provider_attempts": [
-    {"ordinal":1,"provider":"Tencent","outcome":"failed","reason_code":"transport","retryable":true,"terminal":false},
-    {"ordinal":2,"provider":"Tdx","outcome":"rejected","reason_code":"evidence","retryable":false,"terminal":false}
+    {"ordinal":1,"provider":"Sina","outcome":"rejected","reason_code":"no_last_traded_price","retryable":false,"terminal":false,"instruments":["600519"]},
+    {"ordinal":2,"provider":"Tencent","outcome":"rejected","reason_code":"no_last_traded_price","retryable":false,"terminal":false,"instruments":["000016"]}
   ]
 }
 ```
 
-`instruments`（proto 字段 12）只在 `reason_code=no_last_traded_price` 时非空：内容是**最终失败臂**
-报出的缺价代码，按请求顺序去重、不带交易所后缀；多臂路由不合并各臂、也不使用首臂列表。
-其它失败保持空列表，批次不会部分发布，message 正文与加字段前逐字节一致（同一份列表生成）。
+`instruments` 分两层，都是按请求顺序去重、不带交易所后缀，且禁止截断：
+
+- 单 Provider 失败：`ErrorDetail.instruments`（字段 12）在
+  `reason_code=no_last_traded_price` 时非空，message 正文与加字段前逐字节一致。
+- 多 Provider 路由失败：`ErrorDetail.instruments` 固定为空；每个
+  `ProviderAttemptDetail.instruments`（字段 7）只携带该臂报出的缺价代码，非空仅当该 attempt
+  的 `reason_code=no_last_traded_price`。各臂不合并、不互相代表，也不把最终臂的名单提升到
+  顶层。
+
+其它失败保持空列表，批次不会部分发布。每份名单受请求的 1..=60 个唯一代码约束。
 证据拒绝固定使用 `reason_code=invalid_evidence`、`retryable=false`。GlobalNews 可用
 `record_index` 定位被拒记录；Consensus 使用安全的结构化字段路径标识 Provider 响应中
 发生冲突的 identity、年度、机构数、最小/均值/最大值或表结构，不回传敏感原文。

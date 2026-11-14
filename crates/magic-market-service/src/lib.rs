@@ -472,9 +472,7 @@ impl OperationRegistry {
         }
 
         let (sender, receiver) = mpsc::channel();
-        let candidate_count = candidates.len();
         let mut attempts = vec![None; candidates.len()];
-        let mut no_price_lists: Vec<Option<Vec<String>>> = vec![None; candidate_count];
         let mut first_invalid_request = None;
         let mut invalid_request_count = 0_usize;
         let mut running = 0_usize;
@@ -554,14 +552,6 @@ impl OperationRegistry {
                     }
                 }
                 Err(error) => {
-                    if let ServiceError::ProviderFailure {
-                        kind: ProviderFailureKind::NoLastTradedPrice,
-                        instruments,
-                        ..
-                    } = &error
-                    {
-                        no_price_lists[index] = Some(instruments.clone());
-                    }
                     attempts[index] = Some(provider_attempt_from_error(&provider, &error)?);
                 }
             }
@@ -571,20 +561,12 @@ impl OperationRegistry {
             return Err(first_invalid_request.expect("every quote provider rejected the request"));
         }
 
-        // Top-level attribution is the final failing arm in route order; lists
-        // are never merged and the first arm's list is never used, because the
-        // arms can disagree about which instruments have no last price.
-        let instruments = no_price_lists
-            .into_iter()
-            .rev()
-            .flatten()
-            .next()
-            .unwrap_or_default();
+        // Each attempt carries its own no-price list; the route never merges
+        // them or promotes one arm's list to the top level.
         Err(ServiceError::ProviderRouteFailure {
             operation: Operation::RealtimeQuotes,
             exhausted: true,
             attempts: attempts.into_iter().flatten().collect(),
-            instruments,
         })
     }
 
@@ -642,7 +624,6 @@ impl OperationRegistry {
                             operation: Operation::LimitPools,
                             exhausted: false,
                             attempts,
-                            instruments: Vec::new(),
                         });
                     }
                 }
@@ -663,7 +644,6 @@ impl OperationRegistry {
             operation: Operation::LimitPools,
             exhausted: true,
             attempts,
-            instruments: Vec::new(),
         })
     }
 
@@ -758,7 +738,16 @@ fn provider_attempt_from_error(
         ServiceError::InvalidEvidence { .. } => ("rejected", "invalid_evidence", false),
         ServiceError::Internal(_) => ("rejected", "internal", false),
     };
-    ProviderAttempt::new(provider, outcome, reason_code, retryable, false)
+    let mut attempt = ProviderAttempt::new(provider, outcome, reason_code, retryable, false)?;
+    if let ServiceError::ProviderFailure {
+        kind: ProviderFailureKind::NoLastTradedPrice,
+        instruments,
+        ..
+    } = error
+    {
+        attempt.instruments = instruments.clone();
+    }
+    Ok(attempt)
 }
 
 fn validate_capability(
@@ -850,6 +839,9 @@ pub struct ProviderAttempt {
     reason_code: String,
     retryable: bool,
     terminal: bool,
+    /// Request-order codes this arm reported as lacking a last-traded price.
+    /// Empty for every other attempt state.
+    instruments: Vec<String>,
 }
 
 impl ProviderAttempt {
@@ -898,6 +890,7 @@ impl ProviderAttempt {
             reason_code,
             retryable,
             terminal,
+            instruments: Vec::new(),
         })
     }
 
@@ -919,6 +912,10 @@ impl ProviderAttempt {
 
     pub const fn terminal(&self) -> bool {
         self.terminal
+    }
+
+    pub fn instruments(&self) -> &[String] {
+        &self.instruments
     }
 }
 
@@ -1009,9 +1006,6 @@ pub enum ServiceError {
         operation: Operation,
         exhausted: bool,
         attempts: Vec<ProviderAttempt>,
-        /// Codes from the final failing arm when its kind was
-        /// `no_last_traded_price`; never merged across arms.
-        instruments: Vec<String>,
     },
     #[error("source precondition failed: {0}")]
     FailedPrecondition(String),
