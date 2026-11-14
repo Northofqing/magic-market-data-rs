@@ -508,6 +508,7 @@ mod tests {
             record_index: 0,
             has_record_index: false,
             provider_attempts: Vec::new(),
+            instruments: Vec::new(),
         };
         let mut metadata = MetadataMap::new();
         metadata.insert_bin(
