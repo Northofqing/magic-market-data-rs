@@ -1,4 +1,6 @@
 use std::collections::VecDeque;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
@@ -29,6 +31,7 @@ pub(crate) struct EventHub {
     maximum_payload_bytes: usize,
     agent_command_capacity: usize,
     agent_heartbeat_timeout: Duration,
+    terminal_watchlist_block: Option<PathBuf>,
 }
 
 /// Fixed cursor generation for server-originated (`publish_local`) events.
@@ -184,7 +187,13 @@ impl EventHub {
             maximum_payload_bytes,
             agent_command_capacity,
             agent_heartbeat_timeout,
+            terminal_watchlist_block: None,
         })
+    }
+
+    pub(crate) fn with_terminal_watchlist(mut self, block_file: PathBuf) -> Self {
+        self.terminal_watchlist_block = Some(block_file);
+        self
     }
 
     async fn connect_agent(
@@ -294,6 +303,9 @@ impl EventHub {
             .map_err(|_| Status::internal("agent watchlist maximum is not representable"))?;
         magic_market_grpc_contracts::validate_monitor_watchlist(&instruments, maximum)
             .map_err(|error| Status::invalid_argument(error.to_string()))?;
+        if let Some(block_file) = &self.terminal_watchlist_block {
+            mirror_terminal_watchlist(block_file, &instruments)?;
+        }
         if instruments == state.desired_instruments {
             return Ok(v1::SetWatchlistResponse {
                 request_id,
@@ -899,6 +911,98 @@ fn validate_context(context: Option<&v1::RequestContext>) -> Result<&v1::Request
     Ok(context)
 }
 
+/// Mirrors the monitor watchlist into the TDX self-selected block file.
+///
+/// The file is a CRLF ASCII list of `<market><six-digit code>` entries; market
+/// prefix 1 is Shanghai and 0 is Shenzhen. Beijing prefix is unverified, so a
+/// BJ entry rejects the whole call instead of being guessed. The file is
+/// replaced atomically after a timestamped backup, and `zxgmore.dat` is never
+/// touched (the client rebuilds it on restart).
+fn mirror_terminal_watchlist(block_file: &Path, instruments: &[String]) -> Result<(), Status> {
+    let mut entries = Vec::with_capacity(instruments.len());
+    for instrument in instruments {
+        let mut parts = instrument.split(':');
+        let _asset = parts.next();
+        let exchange = parts.next().unwrap_or_default();
+        let code = parts.next().unwrap_or_default();
+        let prefix = match exchange {
+            "SH" => "1",
+            "SZ" => "0",
+            "BJ" => {
+                return Err(Status::failed_precondition(
+                    "terminal watchlist cannot represent Beijing instruments",
+                ))
+            }
+            _ => {
+                return Err(Status::failed_precondition(
+                    "terminal watchlist exchange is unsupported",
+                ))
+            }
+        };
+        entries.push(format!("{prefix}{code}"));
+    }
+
+    let current = std::fs::read(block_file)
+        .map_err(|error| Status::internal(format!("terminal watchlist read failed: {error}")))?;
+    if !current.is_ascii() {
+        return Err(Status::failed_precondition(
+            "terminal watchlist is not ASCII",
+        ));
+    }
+    let text = std::str::from_utf8(&current)
+        .map_err(|_| Status::failed_precondition("terminal watchlist is not ASCII"))?;
+    let mut existing = Vec::new();
+    for line in text.split("\r\n") {
+        if line.is_empty() {
+            continue;
+        }
+        let bytes = line.as_bytes();
+        if bytes.len() != 7
+            || !bytes[0].is_ascii_digit()
+            || !bytes[1..].iter().all(u8::is_ascii_digit)
+        {
+            return Err(Status::failed_precondition(
+                "terminal watchlist contains an unrecognized entry",
+            ));
+        }
+        existing.push(line.to_owned());
+    }
+    if existing == entries {
+        return Ok(());
+    }
+
+    let parent = block_file
+        .parent()
+        .ok_or_else(|| Status::internal("terminal watchlist has no parent directory"))?;
+    let backup_dir = parent.join("watchlist-backups");
+    std::fs::create_dir_all(&backup_dir)
+        .map_err(|error| Status::internal(format!("terminal backup directory failed: {error}")))?;
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis())
+        .unwrap_or_default();
+    let backup = backup_dir.join(format!("zxg-{stamp}.blk"));
+    std::fs::copy(block_file, &backup)
+        .map_err(|error| Status::internal(format!("terminal watchlist backup failed: {error}")))?;
+
+    let mut data = String::new();
+    for entry in &entries {
+        data.push_str(entry);
+        data.push_str("\r\n");
+    }
+    let temporary = block_file.with_file_name("zxg.blk.tmp");
+    let mut file = std::fs::File::create(&temporary).map_err(|error| {
+        Status::internal(format!("terminal watchlist temp file failed: {error}"))
+    })?;
+    file.write_all(data.as_bytes())
+        .map_err(|error| Status::internal(format!("terminal watchlist write failed: {error}")))?;
+    file.sync_all()
+        .map_err(|error| Status::internal(format!("terminal watchlist sync failed: {error}")))?;
+    std::fs::rename(&temporary, block_file)
+        .map_err(|error| Status::internal(format!("terminal watchlist replace failed: {error}")))?;
+    Ok(())
+}
+
 #[tonic::async_trait]
 impl v1::market_event_service_server::MarketEventService for EventHub {
     type SubscribeStream = EventStream;
@@ -1307,6 +1411,67 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(error.code(), tonic::Code::InvalidArgument);
+    }
+
+    fn temporary_watchlist(tag: &str) -> PathBuf {
+        let root =
+            std::env::temp_dir().join(format!("magic-watchlist-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let blocknew = root.join("T0002").join("blocknew");
+        std::fs::create_dir_all(&blocknew).unwrap();
+        let file = blocknew.join("zxg.blk");
+        std::fs::write(&file, b"1999999\r\n").unwrap();
+        file
+    }
+
+    #[test]
+    fn terminal_watchlist_mirror_writes_and_is_idempotent() {
+        let file = temporary_watchlist("mirror-write");
+        let instruments = vec!["EQUITY:SH:600519".to_owned(), "EQUITY:SZ:000001".to_owned()];
+        mirror_terminal_watchlist(&file, &instruments).unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"1600519\r\n0000001\r\n");
+        let backups = || {
+            std::fs::read_dir(file.parent().unwrap().join("watchlist-backups"))
+                .unwrap()
+                .count()
+        };
+        assert_eq!(backups(), 1);
+        mirror_terminal_watchlist(&file, &instruments).unwrap();
+        assert_eq!(backups(), 1);
+        let _ = std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap());
+    }
+
+    #[test]
+    fn terminal_watchlist_mirror_rejects_unrepresentable_or_unknown_input() {
+        let file = temporary_watchlist("mirror-reject");
+        let error = mirror_terminal_watchlist(&file, &["EQUITY:BJ:920002".to_owned()]).unwrap_err();
+        assert_eq!(error.code(), tonic::Code::FailedPrecondition);
+        assert_eq!(std::fs::read(&file).unwrap(), b"1999999\r\n");
+
+        std::fs::write(&file, b"1999999\r\nABC\r\n").unwrap();
+        let error = mirror_terminal_watchlist(&file, &["EQUITY:SH:600519".to_owned()]).unwrap_err();
+        assert_eq!(error.code(), tonic::Code::FailedPrecondition);
+        assert_eq!(std::fs::read(&file).unwrap(), b"1999999\r\nABC\r\n");
+        let _ = std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap());
+    }
+
+    #[tokio::test]
+    async fn set_watchlist_mirrors_the_terminal_block_file() {
+        let file = temporary_watchlist("mirror-handler");
+        let hub = hub(4, 4).with_terminal_watchlist(file.clone());
+        let (commands, _receiver) = mpsc::channel(4);
+        hub.connect_agent(&hello("generation-mirror"), commands)
+            .await
+            .unwrap();
+
+        let desired = vec!["EQUITY:SH:600519".to_owned(), "EQUITY:SZ:000001".to_owned()];
+        let response = hub
+            .set_watchlist("watchlist-mirror".to_owned(), desired)
+            .await
+            .unwrap();
+        assert_eq!(response.state, "restarting");
+        assert_eq!(std::fs::read(&file).unwrap(), b"1600519\r\n0000001\r\n");
+        let _ = std::fs::remove_dir_all(file.parent().unwrap().parent().unwrap());
     }
 
     #[tokio::test]

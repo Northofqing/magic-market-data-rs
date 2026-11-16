@@ -35,6 +35,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         config.agent_command_capacity,
         config.agent_heartbeat_timeout,
     )?;
+    let event_hub = match std::env::var("MAGIC_TDX_WATCHLIST_HOME") {
+        Ok(home) if !home.trim().is_empty() => {
+            let block_file = std::path::PathBuf::from(&home)
+                .join("T0002")
+                .join("blocknew")
+                .join("zxg.blk");
+            if !block_file.is_file() {
+                return Err(format!(
+                    "MAGIC_TDX_WATCHLIST_HOME has no T0002/blocknew/zxg.blk: {home}"
+                )
+                .into());
+            }
+            event_hub.with_terminal_watchlist(block_file)
+        }
+        _ => event_hub,
+    };
     let application = GrpcApplication::new(
         gateway,
         config.max_payload_bytes,

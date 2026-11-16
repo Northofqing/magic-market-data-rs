@@ -1280,6 +1280,22 @@ array; it must never truncate a longer trace into an apparently complete one.
 Unknown values, gaps, duplicate ordinals or illegal retryable/terminal
 combinations are not eligible for client control decisions.
 
+## BR-075 Terminal watchlist mirror is opt-in and atomic
+
+When `MAGIC_TDX_WATCHLIST_HOME` is set, every validated `SetWatchlist` call mirrors the same
+list to `<home>/T0002/blocknew/zxg.blk` before the Agent command; when it is unset the call
+touches no file. `EQUITY:SH` maps to `1<code>` and `EQUITY:SZ` to `0<code>`; `EQUITY:BJ` has no
+proven block-file market prefix and rejects the whole call with `FAILED_PRECONDITION` without
+advancing the revision or sending the command. The file is replaced atomically after a
+timestamped backup under `blocknew/watchlist-backups` (same-directory temporary file, `fsync`,
+rename), ASCII with CRLF, and contains exactly the monitor list: entries the monitor list cannot
+express, such as the `1999999` index entry, are removed. `zxgmore.dat`, `blocknew.cfg` and
+`gs_bak/` are never written. Non-ASCII content or an unrecognized existing line rejects the
+call. A successful response still means only that the command was queued and the file replaced:
+the client must be fully restarted to reload the block file; Ctrl+R does not reload it, and the
+client rebuilds `zxgmore.dat` on restart. List length remains bounded by the Agent-advertised
+maximum.
+
 ## BR-066 Bounded content discovery and semantic-channel admission
 
 An unpinned `GlobalNews` production query prefers the explicitly configured

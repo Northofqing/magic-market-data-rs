@@ -310,7 +310,7 @@ EconomicReleaseSchedule
 TradingCalendar            QualifiedTradingFacts
 ```
 
-所有方法都是只读 unary RPC。没有账户、资产、持仓、委托、撤单或成交写接口。
+除可选的终端自选股镜像（§8「终端自选股镜像」）外，所有方法都是只读 unary RPC。没有账户、资产、持仓、委托、撤单或成交写接口。
 
 Sina 集合竞价尚未成交时，现价 `0.000` 是“无最新成交价”，不是盘口协议错误。客户端应
 调用现有 `OrderBooks` 并保留其五档挂单与证据；服务端不会用昨收或最佳价构造
@@ -354,6 +354,23 @@ Agent 的有界命令队列；调用方应轮询 `GetListenerStatus`，直到
 动态列表只保存在当前 Server/Agent 运行期内。Server 与 Agent 同时重启后，会重新使用
 部署参数文件中的初始 `--watchlist`；如果外部系统需要持久列表，应由它保存期望值，并在
 连接恢复后再次调用 `SetWatchlist`，等待 desired/applied 状态一致。
+
+### 终端自选股镜像（可选，默认关闭）
+
+服务器启动时设置 `MAGIC_TDX_WATCHLIST_HOME=<TDX 安装目录>` 后，`SetWatchlist` 在通过校验、
+下发 Agent 命令之前，会把同一份列表镜像写入
+`<install>/T0002/blocknew/zxg.blk`：
+
+- `EQUITY:SH` → `1<code>`，`EQUITY:SZ` → `0<code>`，ASCII + CRLF。
+- `EQUITY:BJ` 的块文件市场前缀未证实：含 BJ 的调用整体返回 `FAILED_PRECONDITION`，
+  revision 不前进、Agent 收不到命令，不静默丢条目。
+- 写入前备份到 `blocknew/watchlist-backups/zxg-<时间戳>.blk`，随后临时文件 + `fsync` +
+  原子替换；不写 `zxgmore.dat`、`blocknew.cfg` 或 `gs_bak/`。
+- 该文件是完整替换：原有 `1999999`（上证指数）等不能由监控列表表达的条目会被移除。
+  需要保留这类条目时不要启用镜像。
+- 写入成功只代表文件已替换，不代表 TDX 已刷新：必须完全退出并重启客户端
+  （实测 Ctrl+R 无效）。客户端重启后会自行重建 `zxgmore.dat`。
+- 未设置该环境变量时行为不变，`SetWatchlist` 不触碰任何文件。
 
 2026-08-15 Windows 真实联调从初始单标的替换为
 `EQUITY:SH:600396,EQUITY:SZ:000001`：响应为 `restarting`、desired/applied revision
