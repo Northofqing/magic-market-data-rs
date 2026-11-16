@@ -359,6 +359,29 @@ selected_provider=HithinkFinance`；`RealtimeQuotes` 600519 实测成功。
 2026-11-04 09:25 的原始 Hithink 响应在旧进程内未落盘，无法事后恢复；本次诊断只对
 后续失败生效。2026-11-05 09:24:30–09:27:00 的原始报文抓取任务仍按计划运行。
 
+### 2026-11-16 部署记录：SetWatchlist 终端自选股镜像
+
+`4cdf874d097a998ce60302026c0653dd0ce44b68`：`SetWatchlist` 在设置
+`MAGIC_TDX_WATCHLIST_HOME` 时，会在下发 Agent 命令前把同一列表原子写入
+`<home>\T0002\blocknew\zxg.blk`；失败整单拒绝，revision 不前进；含 BJ 的列表拒绝；
+不写 `zxgmore.dat`。默认未设置环境变量时行为不变。无 proto 变更。
+
+部署：`stop.ps1` → `bin` ↔ `bin.backup-e1d3f0ee` → `start.ps1`；运行时
+`start.ps1` 增加 `MAGIC_TDX_WATCHLIST_HOME=C:\new_dfcf_v6`（仓库副本同步）。
+身份 `0.2.0` / `4cdf874d097a998ce60302026c0653dd0ce44b68` /
+`3ee2cd2df741c1a19ce3dadf86f851a3b766016bf2f8f0ecf4d421afb00548f3` /
+`24a90c464aa8b31356588326a1fa38b57a46306e985f6a611589c7edfb33eacd`。
+
+联调：先用临时 `MAGIC_TDX_WATCHLIST_HOME` 指向 scratch TDX 目录，调用
+`SetWatchlist` 传入当前 9 只监控标的（返回 `unchanged`），scratch `zxg.blk`
+被替换为 9 条、原文件备份成功；随后恢复 `C:\new_dfcf_v6` 并重启，真实自选股未被启动流程改写。
+`RealtimeQuotes` 600396 实测 `complete=1`、`selected_provider=Tencent`。
+
+注意：镜像启用后，下一次 `SetWatchlist` 会用监控列表完整替换终端自选股（监控列表只接受
+EQUITY，`1999999` 指数条目会被移除）；TDX 必须完全重启后才显示，Ctrl+R 无效。
+未生成新 client bundle（contract_sha256 未变，Mac 身份钉住已放开）。
+回滚：`stop.ps1` → `bin` 与 `bin.backup-e1d3f0ee` 互换 → `start.ps1`。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与

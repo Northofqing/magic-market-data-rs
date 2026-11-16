@@ -43,3 +43,15 @@
 - 写入成功不等于客户端已刷新：必须完全重启 TDX；Ctrl+R 无效，
   重启后客户端自行重建 `zxgmore.dat`。
 - 未设置 `MAGIC_TDX_WATCHLIST_HOME` 时行为与之前完全一致。
+
+## 4. 部署与联调（2026-11-16）
+
+- 部署提交 `4cdf874d097a998ce60302026c0653dd0ce44b68`；监听 PID 7440（重启后）。
+- 身份：`0.2.0` / `4cdf874d...` / `3ee2cd2d...` / `24a90c46...`，GetHealth 四字段一致。
+- 运行时 `start.ps1` 增加 `MAGIC_TDX_WATCHLIST_HOME=C:\new_dfcf_v6`；备份目录
+  `bin.backup-e1d3f0ee`。
+- 端到端：临时把镜像目标指向 scratch 目录，`SetWatchlist` 传入当前 9 只监控标的
+  （响应 `unchanged`），scratch 的 `zxg.blk` 被替换为 9 条并生成备份；随后恢复真实目录并重启，
+  启动流程不改写 `C:\new_dfcf_v6` 的自选股。
+- `RealtimeQuotes` 600396 实测 `complete=1`，`selected_provider=Tencent`。
+- 未生成新 client bundle：proto 未变、contract_sha256 未变，Mac 身份钉住已放开。

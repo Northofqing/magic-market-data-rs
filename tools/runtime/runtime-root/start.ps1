@@ -83,6 +83,7 @@ if ($token.Length -lt 32) {
 }
 [IO.File]::WriteAllText((Join-Path $clientRoot "bearer-token.txt"), $token, [Text.UTF8Encoding]::new($false))
 [Environment]::SetEnvironmentVariable("MAGIC_MARKET_GRPC_TOKEN", $token, "Process")
+[Environment]::SetEnvironmentVariable("MAGIC_TDX_WATCHLIST_HOME", "C:\new_dfcf_v6", "Process")
 
 $serverArgs = @(
     "--bind", "$serverIp`:50051",
