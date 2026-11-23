@@ -305,6 +305,16 @@ impl EventHub {
             .map_err(|error| Status::invalid_argument(error.to_string()))?;
         if let Some(block_file) = &self.terminal_watchlist_block {
             mirror_terminal_watchlist(block_file, &instruments)?;
+            logging::event(
+                Level::Info,
+                "grpc_events",
+                "watchlist_mirrored",
+                format_args!(
+                    "request_id={request_id} path={} instrument_count={}",
+                    block_file.display(),
+                    instruments.len()
+                ),
+            );
         }
         if instruments == state.desired_instruments {
             return Ok(v1::SetWatchlistResponse {
