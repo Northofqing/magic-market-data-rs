@@ -55,3 +55,12 @@
   启动流程不改写 `C:\new_dfcf_v6` 的自选股。
 - `RealtimeQuotes` 600396 实测 `complete=1`，`selected_provider=Tencent`。
 - 未生成新 client bundle：proto 未变、contract_sha256 未变，Mac 身份钉住已放开。
+
+## 5. 镜像日志与端到端落盘（2026-11-23）
+
+- 提交 `8c8201a1ca59d3c3a2ca27e031e8b75f0b4c41ac`：镜像成功后记录
+  `event=watchlist_mirrored request_id=… path=… instrument_count=…`。
+- 端到端：调 `SetWatchlist`（当前监控 9 只，响应 `unchanged`）→ `zxg.blk` 由 5 条变 9 条、
+  生成备份、日志出现 `watchlist_mirrored ... instrument_count=9`。
+- 身份：`0.2.0` / `8c8201a1…` / `3ee2cd2d…` / `3e527b3e…`；PID 15672；备份 `bin.backup-24a90c46`。
+- 未重建 client bundle（proto 未变，Mac 身份钉住已放开）。

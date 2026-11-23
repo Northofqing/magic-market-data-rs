@@ -382,6 +382,26 @@ EQUITY，`1999999` 指数条目会被移除）；TDX 必须完全重启后才显
 未生成新 client bundle（contract_sha256 未变，Mac 身份钉住已放开）。
 回滚：`stop.ps1` → `bin` 与 `bin.backup-e1d3f0ee` 互换 → `start.ps1`。
 
+### 2026-11-23 部署记录：自选股镜像日志与端到端落盘
+
+`8c8201a1ca59d3c3a2ca27e031e8b75f0b4c41ac`：`SetWatchlist` 镜像成功后写一条
+`event=watchlist_mirrored`（request_id、目标路径、条数），用于区分“没调用”和“调用了但没写”。
+无合同/proto 变更，`contract_sha256` 保持 `3ee2cd2d…`。
+
+端到端：以当前监控 9 只调用 `SetWatchlist`（返回 `unchanged`），
+`C:\new_dfcf_v6\T0002\blocknew\zxg.blk` 从 5 条被替换为 9 条并生成备份，
+日志出现 `watchlist_mirrored ... instrument_count=9`；`RealtimeQuotes` 600396 实测
+`complete=1`、`source_at=2026-11-23T11:45:42+08:00`。
+
+身份：`0.2.0` / `8c8201a1ca59d3c3a2ca27e031e8b75f0b4c41ac` /
+`3ee2cd2df741c1a19ce3dadf86f851a3b766016bf2f8f0ecf4d421afb00548f3` /
+`3e527b3e803cc0c45e901c6c9179ea2d5f509cf0b5403015be10dda1ddf06d70`；监听 PID 15672；
+备份 `bin.backup-24a90c46`。
+
+注意：镜像仍是整表替换；本次已把终端自选股覆盖为监控 9 只，指数 `1999999` 移除。
+TDX 需完全重启后才显示。回滚：`stop.ps1` → `bin` 与 `bin.backup-24a90c46` 互换 → `start.ps1`。
+未重建 client bundle（proto 未变、Mac 身份钉住已放开），身份记录以本节为准。
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与
