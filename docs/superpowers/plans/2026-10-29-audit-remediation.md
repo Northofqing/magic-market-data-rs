@@ -284,7 +284,7 @@ GetHealth 四字段匹配；执行一个正例和一个当时上游确认的缺�
 ### 2026-11-24 更新
 
 - Task 6 Step 4证据已提交；勾选已补。
-- Task 7 Step 1-3 完成：no-price 修复随 `4cdf874` 部署，当前线上为 `8c8201a`；
+- Task 7 Step 1-3 完成（package.sh 未运行，按等效 staged 验证记录）：no-price 修复随 `4cdf874` 部署，当前线上为 `8c8201a`；
   client bundle `2026-11-24.1` 已交付（source `a8293fa` / deployment `8c8201a` / contract `3ee2cd2d`）。
 - Task 7 Step 4 的 Mac 正负例验收仍待 Mac 侧执行；不把旧客户端结果当新合同证明。
 
