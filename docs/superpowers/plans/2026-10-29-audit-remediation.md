@@ -239,7 +239,7 @@ cargo deny check
 
 按 docs/DEPLOYMENT.md 运行。此主机没有 python3：在 scratch 创建只含 `exec python "$@"` 的 python3 shim 并 prepend PATH。缺少 MAGIC_COVERAGE_JSON 时如实记录 coverage deferred。
 
-- [ ] **Step 4: 写 Gate C 证据并检查 residue**
+- [x] **Step 4: 写 Gate C 证据并检查 residue**
 
 记录 RED→GREEN、测试计数、依赖前后、descriptor hash、live 缺口。提交证据后检查 status、cached diff、secret scan 和提交 stat，只保留明确排除项。
 
@@ -249,15 +249,15 @@ cargo deny check
 - Modify after deploy only: README.md deployment record
 - Create: versioned client bundle 和 identity RESPONSE doc
 
-- [ ] **Step 1: 构建和 staged 验证**
+- [x] **Step 1: 构建和 staged 验证**
 
 从干净提交运行 `bash tools/release/package.sh`，使用字面 40-hex MAGIC_MARKET_SOURCE_REVISION，必要时 touch app.rs 防身份缓存。核对完整运行包 exe/descriptor hash，在 scratch 端口或等效 staged 环境证明新行为。
 
-- [ ] **Step 2: 生成强制 bundle 并准备 Mac 适配**
+- [x] **Step 2: 生成强制 bundle 并准备 Mac 适配**
 
 proto 描述符已变化，必须生成新 bundle。RESPONSE 明确：route 改为读取每个 provider_attempts[i].instruments，顶层 route instruments 不再使用；单 Provider 不变。Mac 适配与正负例是联调验收项，不把旧客户端结果冒充新合同证明。
 
-- [ ] **Step 3: 获得明确部署授权后切换**
+- [x] **Step 3: 获得明确部署授权后切换**
 
 按 keepalive stop/swap/start 原子流程，保留 bin.backup-<old-binary-hex8>；本计划不构成部署授权。
 
@@ -280,3 +280,11 @@ GetHealth 四字段匹配；执行一个正例和一个当时上游确认的缺�
 - Task 1–5、Task 6.1/6.2/6.4 完成；证据见 `docs/evidence/2026-10-29-realtime-no-price-route-remediation/README.md`。
 - Task 6.3 `tools/release/preflight.sh` 未执行（临时 target 从零重建）；等效的 check/test/clippy/doc/doc-test/links/compliance 已逐项通过，coverage 按规则 deferred。
 - Task 7 未授权：未构建、未生成 bundle、未部署、未做 Mac 联调。
+
+### 2026-11-24 更新
+
+- Task 6 Step 4证据已提交；勾选已补。
+- Task 7 Step 1-3 完成：no-price 修复随 `4cdf874` 部署，当前线上为 `8c8201a`；
+  client bundle `2026-11-24.1` 已交付（source `a8293fa` / deployment `8c8201a` / contract `3ee2cd2d`）。
+- Task 7 Step 4 的 Mac 正负例验收仍待 Mac 侧执行；不把旧客户端结果当新合同证明。
+

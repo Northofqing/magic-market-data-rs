@@ -402,6 +402,18 @@ EQUITY，`1999999` 指数条目会被移除）；TDX 必须完全重启后才显
 TDX 需完全重启后才显示。回滚：`stop.ps1` → `bin` 与 `bin.backup-24a90c46` 互换 → `start.ps1`。
 未重建 client bundle（proto 未变、Mac 身份钉住已放开），身份记录以本节为准。
 
+### 2026-11-24 client bundle 交付：2026-11-24.1
+
+`WINDOWS_EXTERNALV1_RELEASE_IDENTITY_8C8201A_20261124_V1.md` 已写入 Mac 共享
+`client-bundle/`，包装为 `windows-grpc-production-8c8201a-20261124.1/public/`。
+`bundle_version=2026-11-24.1`，`source_commit=a8293fab1e5fad4049e31978079a21ac8944f1df`，
+`deployment_build_identity` 为 `0.2.0` / `8c8201a1ca59d3c3a2ca27e031e8b75f0b4c41ac` /
+`3ee2cd2df741c1a19ce3dadf86f851a3b766016bf2f8f0ecf4d421afb00548f3` /
+`3e527b3e803cc0c45e901c6c9179ea2d5f509cf0b5403015be10dda1ddf06d70`；RPC 数 67\u3002
+在交付目录 `public/` 内 `sha256sum -c manifest.sha256` 17 项全部 OK\u3002
+取代 `WINDOWS_EXTERNALV1_RELEASE_IDENTITY_C1E2629_20261022_V1.md`ﻛwire 差异为
+`ProviderAttemptDetail.instruments=7`（additive）\u3002未重启服务\u3002
+
 bundle 由 [`tools/docs/build_client_bundle.ps1`](tools/docs/build_client_bundle.ps1)生成，
 默认版本为 `2026-10-01.3`，使用 LF 格式的 `manifest.sha256` 校验公开合同文件。
 精确来源提交以 `bundle-metadata.json` 的 `source_commit` 为准；包含部署身份时，还需与

@@ -75,3 +75,10 @@ coverage 证据按 `MAGIC_COVERAGE_JSON` 规则 deferred。
 - `crates/magic-market-grpc-contracts/examples/correlated_query_probe.rs`
 - `docs/business_rules.md`、`docs/integrations/grpc-external-api.md`
 - `Cargo.toml`、`Cargo.lock`、`crates/magic-market-transport/Cargo.toml`
+
+## 部署与 bundle（2026-11-24）
+
+- 修复随 `4cdf874` 部署，当前线上身份 `8c8201a`。
+- client bundle `2026-11-24.1` 已交付：source `a8293fa` / deployment `8c8201a` /
+  contract `3ee2cd2d` / binary `3e527b3e`。
+- Mac 正负例验收仍待 Mac 侧执行。
