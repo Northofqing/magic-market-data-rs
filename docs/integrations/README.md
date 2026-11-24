@@ -49,6 +49,10 @@ silently diverge.
 - [`tdx-local-terminal.md`](tdx-local-terminal.md) records automatic TDX process
   discovery, the fixed official TQ-Local HTTP transport and the zero-Python/DLL
   decision.
+- [`2026-11-02-tdx-quote-outage-fallback-decision.md`](2026-11-02-tdx-quote-outage-fallback-decision.md)
+  records the TDX public quote outage decision: use the existing Tencent
+  fallback for `RealtimeQuotes`/`OrderBooks`, keep `T0Evidence` fail-closed,
+  and do not add a local-TQ provider or a two-source race for this outage.
 - [`tdx-local-terminal-compatibility.tsv`](tdx-local-terminal-compatibility.tsv)
   is the version/schema evidence inventory; executable identity is provenance
   and the bounded loopback health probe decides runtime compatibility.
@@ -59,6 +63,22 @@ silently diverge.
 - [`grpc-external-api.md`](grpc-external-api.md) is the authenticated external
   transport contract; [`grpc-derived-products.md`](grpc-derived-products.md)
   fixes the five append-only composed-product payload schemas.
+- [`2026-11-03-qualified-trading-facts-authority-gate-a-design.md`](2026-11-03-qualified-trading-facts-authority-gate-a-design.md)
+  records the conditional source-admission Gate A for true qualified trading
+  facts authority; it does not reuse op 67's provider-observed contract and
+  does not implement a payload without an admitted source.
+- [`2026-11-03-windows-qualified-trading-facts-authority-delivery-spec.md`](2026-11-03-windows-qualified-trading-facts-authority-delivery-spec.md)
+  is the conditional Windows-to-Mac authority payload specification; current
+  status is draft, no op number, no payload, and Mac remains fail-closed.
+- [`2026-11-14-financial-news-gap-closure-plan.md`](2026-11-14-financial-news-gap-closure-plan.md)
+  records the financial/news gap closure plan: event-index routes, event type
+  scope, ratio ownership, and the news-body assessment decision points.
+- [`2026-11-24-current-auction-consumption.md`](2026-11-24-current-auction-consumption.md)
+  fixes the auction phase timeline (order_entry / no_cancel / matched), the
+  field availability at each stage, and the polling guidance for final data.
+- [`2026-11-24-financial-derived-fields.md`](2026-11-24-financial-derived-fields.md)
+  fixes the derived financial ratio formulas, the cumulative-period rule, and
+  the null/applicability boundaries for consumer-side calculation.
 
 The HTTP transport registry is an architecture-control inventory. It does not
 grant provider admission; `admissions.tsv` remains the BR-009 capability
