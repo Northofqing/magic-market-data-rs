@@ -133,7 +133,7 @@
 6. 按 `report_date` 缓存完整快照（含每段 raw sha256、URL、count、observed_at）；后续分页从缓存切，不重复打东财。
 7. 任一段 `source_schema_changed` / 传输失败 / sentinel 漂移 → 整次失败；不返回半份快照。
 
-成本：约 150 个 A 段 + 30 个 B 段 + 1 个 sentinel ≈ 180 请求/季度，1 rps ≈ 3 分钟；20 期回填 ≈ 1 小时。
+成本：160 个 A 段 + 30 个 B 段 + 20 个旧三板 NQ 段 + 1 个 sentinel ≈ 211 请求/季度，1 rps ≈ 3.5 分钟；20 期回填 ≈ 70 分钟。
 
 ### 3.6 分页、缓存、限流
 

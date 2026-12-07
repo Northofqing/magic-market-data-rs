@@ -429,7 +429,7 @@ A 股季度末前十大流通股东（社保 / 基本养老 / 养老金产品）
 `71ec8e2424a270131fac7fa567457ca8332becc57a42be1bbd81f855ba0b9924` /
 `cffad86adb0a9d3c774c9f8546d0f47f0c7d38611029dd7ce20e045b8ff5ea12`；监听 PID 12568；
 备份 `bin.backup-3e527b3e`。运行时 `--blocking-deadline-ms` 从 180000 提高到 900000
-（首次全市场快照约 192 s；runtime 与 repo 两份 `start.ps1` 已同步）。
+（首次全市场快照约 210 s；runtime 与 repo 两份 `start.ps1` 已同步）。
 
 上线验证：`GetHealth` 四字段一致；live `InstitutionalHoldings` limit=500 返回
 page1 500/false、page2 500/false、page3 74/true，1,074 distinct，

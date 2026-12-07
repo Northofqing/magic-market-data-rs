@@ -26,7 +26,7 @@ Result (post-fix run):
 - Sentinel: full-market count minus B-share counts equals the sum of A-share range rows;
   a mismatch fails the snapshot instead of returning a short page.
 
-The probe makes 191 requests (160 A + 30 B + 1 full-market sentinel) through the
+The probe makes 211 requests (160 A + 30 B + 20 legacy NQ + 1 full-market sentinel) through the
 provider's fixed 1 request/second pacing.
 
 ## Boundaries
