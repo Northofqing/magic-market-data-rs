@@ -22,10 +22,15 @@ use tonic::transport::{Certificate, Identity, Server, ServerTlsConfig};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = ServerConfig::parse(std::env::args())?;
     let authentication = BearerAuth::new(&config.auth_token)?;
-    let gateway = Arc::new(production_operation_registry(
-        config.provider_timeout,
-        config.max_payload_bytes,
-    )?);
+    // Some admitted Providers build `reqwest::blocking` clients whose runtime
+    // handle cannot be dropped inside an async context. Construct the whole
+    // registry on a blocking thread so a fresh server start is deterministic.
+    let gateway = tokio::task::spawn_blocking(move || {
+        production_operation_registry(config.provider_timeout, config.max_payload_bytes)
+    })
+    .await
+    .map_err(|error| format!("provider registry task failed: {error}"))??;
+    let gateway = Arc::new(gateway);
     let event_hub = EventHub::new(
         config.max_subscribers,
         config.subscriber_queue_capacity,
