@@ -70,3 +70,26 @@ The provider's 1 request/second pacing was in effect for every run.
   `FAILED_PRECONDITION`, reason `report_not_published`, retryable=true).
 - gRPC end-to-end pagination and deployment are still Gate C/D work; the
   cursor and page-bound logic has unit coverage.
+
+## Gate C gRPC end-to-end
+
+A local debug server was started from the Gate B commit plus the provider-registry
+startup fix (`4cbb94f`), bound to `10.211.55.3:50071` with the existing mTLS
+material and a 900 s blocking deadline. `InstitutionalHoldings` with
+`limit=500` returned:
+
+| Page | Records | complete | next_cursor |
+| --- | ---: | --- | --- |
+| 1 | 500 | false | present |
+| 2 | 500 | false | present |
+| 3 | 74 | true | null |
+
+`selected_provider=Eastmoney`; the three pages contained 1,074 distinct
+`(exchange, code, rank, holder_name)` keys. Error probes on the same server:
+
+- `report_date=2026-12-31` → gRPC `FAILED_PRECONDITION`; server log
+  `stage=report_not_published`, `code=FailedPrecondition`.
+- `limit=1001` → gRPC `INVALID_ARGUMENT`.
+- empty `holder_types` → gRPC `INVALID_ARGUMENT`.
+
+Gate D (bundle rebuild, deployment, Mac re-pin) remains pending.

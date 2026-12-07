@@ -235,5 +235,6 @@ B 股（200/201/900）不计入；2026Q3 B 股段实测 200=390 行、900=420 �
 - 2026-12-07：D1a / D2a / D3a / D4a / D5a / D6a 全部按推荐拍板；进入 Gate B（合同 → composition → 规则文档 → Gate C 证据；Gate D 前不部署）。
 - 2026-12-07 Gate B 已完成：proto/`READ_OPERATIONS`(68)/`Operation`/`app.rs`、core 类型与 trait、Eastmoney provider、composition handler + 快照缓存 + cursor 分页、BR-076、合同文档、admissions 行、bundle 计数（67→68）。
 - 2026-12-07 Gate C provider 证据：5 次 live/serial 运行均为 `records=1074`、`Social=746`、`BasicPension=190`、`PensionProduct=138`、`complete=true`；1,074 条逐条对照原始分区快照 `missing=0`、`field mismatches=0`；`2026-12-31` 返回 typed `report_not_published`。
-- 剩余：gRPC 端到端分页探针、bundle 重建与部署（Gate D）、Mac 适配层从复数 schema 改为单数 `magic.market.institutional_holding`。
+- 2026-12-07 Gate C gRPC 端到端：本地 server（Gate B + `4cbb94f` 启动修复）在 `10.211.55.3:50071` 返回 page1 500/false、page2 500/false、page3 74/true，三页 1,074 条 distinct；`report_date=2026-12-31` 的日志为 `stage=report_not_published`。
+- 剩余：bundle 重建与部署（Gate D）、Mac 适配层从复数 schema 改为单数 `magic.market.institutional_holding`。
 - 未提交文件：本设计文档（新增，未 commit）；无 proto/provider/测试改动。

@@ -1,6 +1,6 @@
 # InstitutionalHoldings（op 68）合同
 
-状态：Gate B 实现已完成，Gate C/Gate D 待执行。仅 A 股季度末前十大流通股东快照。
+状态：Gate B 与 Gate C（provider 逐条对照 + gRPC 分页/错误探针）已通过；Gate D 部署待执行。仅 A 股季度末前十大流通股东快照。
 
 ## RPC 与 schema
 
