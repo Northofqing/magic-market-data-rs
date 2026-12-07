@@ -1,4 +1,10 @@
-use std::{collections::HashSet, env, error::Error, sync::Arc, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    env,
+    error::Error,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
 
 use crate::derived_products::{
     IndexQuotesRequest, IntradayShapeRecord, IntradayShapeRequest, OutcomeDailyBarsRecord,
@@ -10,7 +16,10 @@ use magic_baidu_rs::{BaiduClient, BaiduError};
 use magic_cfets_rs::{CfetsClient, CfetsError};
 use magic_cls_rs::{ClsClient, ClsError};
 use magic_cninfo_rs::{CninfoClient, CninfoError};
-use magic_eastmoney_rs::{EastmoneyClient, EastmoneyError, EastmoneyMxClient};
+use magic_eastmoney_rs::{
+    EastmoneyClient, EastmoneyError, EastmoneyMxClient,
+    INSTITUTIONAL_HOLDINGS_ADMITTED as EASTMONEY_INSTITUTIONAL_HOLDINGS_ADMITTED,
+};
 use magic_emquant_rs::{
     EmQuantClient, EmQuantError, EMQUANT_DAILY_BARS_ADMITTED, MAX_EMQUANT_DAILY_BARS,
 };
@@ -51,7 +60,8 @@ use magic_market_core::{
     EconomicSeriesRequest, EvidenceTimestamp, FinancialLine, FinancialStatement,
     FinancialStatements, FlowInterval, FlowScope, ForeignExchangeProvider, FundFlowPoint,
     FundFlowRequest, FundFlowSeries, FuturesDeliveryCalendar, FuturesDeliveryRequest, FxRequest,
-    GlobalIndexProvider, GlobalIndexRequest, HistoricalBars, HolderCounts,
+    GlobalIndexProvider, GlobalIndexRequest, HistoricalBars, HolderCounts, InstitutionalHolderType,
+    InstitutionalHolding, InstitutionalHoldings, InstitutionalHoldingsRequest,
     InstrumentDateRangeRequest, InstrumentId, InstrumentSignalRequest, InvestorQuestions, IsoDate,
     LimitPoolRequest, LimitPools, LockupEvents, MarginData, MarketAnnouncementRequest,
     MarketDragonTigerData, MarketDragonTigerRequest, MarketRankingKind, MarketStatistics,
@@ -177,6 +187,9 @@ pub const BLOCK_TRADES_REQUEST_SCHEMA: &str = "magic.market.block_trades.request
 pub const BLOCK_TRADES_RECORD_SCHEMA: &str = "magic.market.block_trade";
 pub const HOLDER_COUNTS_REQUEST_SCHEMA: &str = "magic.market.holder_counts.request";
 pub const HOLDER_COUNTS_RECORD_SCHEMA: &str = "magic.market.holder_count";
+pub const INSTITUTIONAL_HOLDINGS_REQUEST_SCHEMA: &str =
+    "magic.market.institutional_holdings.request";
+pub const INSTITUTIONAL_HOLDINGS_RECORD_SCHEMA: &str = "magic.market.institutional_holding";
 pub const LOCKUP_EVENTS_REQUEST_SCHEMA: &str = "magic.market.lockup_events.request";
 pub const LOCKUP_EVENTS_RECORD_SCHEMA: &str = "magic.market.lockup_event";
 pub const DIVIDEND_PLANS_REQUEST_SCHEMA: &str = "magic.market.dividend_plans.request";
@@ -2010,6 +2023,192 @@ fn execute_eastmoney_money_flow(
     money_flow_query_result(batch, instrument, "Eastmoney", maximum_payload_bytes)
 }
 
+#[derive(Debug, Deserialize)]
+struct InstitutionalHoldingsQuery {
+    report_date: IsoDate,
+    holder_types: Vec<InstitutionalHolderType>,
+    #[serde(default)]
+    cursor: Option<String>,
+    #[serde(default)]
+    limit: Option<PositiveU32>,
+}
+
+#[derive(Clone)]
+struct InstitutionalSnapshot {
+    cached_at: Instant,
+    batch_id: String,
+    observed_at: String,
+    source_at: Option<String>,
+    records: Vec<InstitutionalHolding>,
+}
+
+const INSTITUTIONAL_HOLDINGS_CACHE_TTL: Duration = Duration::from_secs(3_600);
+
+fn execute_institutional_holdings(
+    client: &EastmoneyClient,
+    cache: &Arc<Mutex<HashMap<String, InstitutionalSnapshot>>>,
+    command: QueryCommand,
+    maximum_payload_bytes: usize,
+) -> Result<QueryResult, ServiceError> {
+    let request: InstitutionalHoldingsQuery =
+        decode_request(&command, INSTITUTIONAL_HOLDINGS_REQUEST_SCHEMA)?;
+    let limit = request.limit.map(PositiveU32::get).unwrap_or(500);
+    if limit > 1_000 {
+        return Err(invalid("institutional holdings limit must be at most 1000"));
+    }
+    let core = InstitutionalHoldingsRequest::new(request.report_date, request.holder_types)
+        .map_err(|error| invalid(error.to_string()))?;
+    let holder_key = institutional_holder_key(core.holder_types());
+    let cache_key = format!("{}|{holder_key}", core.report_date().as_str());
+
+    let snapshot = {
+        let mut guard = cache.lock().map_err(|_| {
+            ServiceError::Internal("institutional holdings cache lock poisoned".into())
+        })?;
+        let cached = guard
+            .get(&cache_key)
+            .filter(|snapshot| snapshot.cached_at.elapsed() < INSTITUTIONAL_HOLDINGS_CACHE_TTL)
+            .cloned();
+        if let Some(snapshot) = cached {
+            snapshot
+        } else {
+            let batch = client
+                .institutional_holdings(&core)
+                .map_err(|error| map_eastmoney_error(Operation::InstitutionalHoldings, &error))?;
+            let provenance = batch.provenance();
+            let batch_id = provenance
+                .batch_id()
+                .ok_or_else(|| {
+                    ServiceError::FailedPrecondition(
+                        "Eastmoney institutional holdings batch has no batch_id".into(),
+                    )
+                })?
+                .to_owned();
+            let snapshot = InstitutionalSnapshot {
+                cached_at: Instant::now(),
+                batch_id,
+                observed_at: provenance.fetched_at().to_owned(),
+                source_at: provenance.source_at().map(str::to_owned),
+                records: batch.into_records(),
+            };
+            guard.insert(cache_key, snapshot.clone());
+            snapshot
+        }
+    };
+
+    let offset = match request.cursor.as_deref() {
+        Some(token) => {
+            let (cursor_batch, offset) =
+                parse_institutional_cursor(token, core.report_date().as_str(), &holder_key)?;
+            if cursor_batch != snapshot.batch_id {
+                return Err(invalid(
+                    "invalid_cursor: institutional snapshot changed; restart from the first page",
+                ));
+            }
+            offset
+        }
+        None => 0,
+    };
+    if offset > snapshot.records.len() {
+        return Err(invalid("invalid_cursor: offset exceeds the snapshot"));
+    }
+    let (end, complete) = institutional_page_bounds(snapshot.records.len(), offset, limit as usize);
+    let next_cursor = if complete {
+        None
+    } else {
+        Some(institutional_cursor_token(
+            core.report_date().as_str(),
+            &holder_key,
+            &snapshot.batch_id,
+            end,
+        ))
+    };
+
+    let mut records = Vec::with_capacity(end - offset);
+    for record in &snapshot.records[offset..end] {
+        let mut value = serde_json::to_value(record).map_err(|error| {
+            ServiceError::Internal(format!(
+                "institutional holding serialization failed: {error}"
+            ))
+        })?;
+        let object = value.as_object_mut().ok_or_else(|| {
+            ServiceError::Internal("institutional holding is not a JSON object".into())
+        })?;
+        object.insert(
+            "next_cursor".to_owned(),
+            serde_json::to_value(&next_cursor).map_err(|error| {
+                ServiceError::Internal(format!(
+                    "institutional cursor serialization failed: {error}"
+                ))
+            })?,
+        );
+        object.insert("complete".to_owned(), serde_json::Value::Bool(complete));
+        let data = serde_json::to_vec(&value).map_err(|error| {
+            ServiceError::Internal(format!(
+                "institutional holding serialization failed: {error}"
+            ))
+        })?;
+        records.push(CanonicalPayload::new(
+            INSTITUTIONAL_HOLDINGS_RECORD_SCHEMA,
+            SCHEMA_VERSION,
+            data,
+            maximum_payload_bytes,
+        )?);
+    }
+
+    Ok(QueryResult {
+        provider: "Eastmoney".to_owned(),
+        batch_id: snapshot.batch_id,
+        complete,
+        observed_at: snapshot.observed_at,
+        source_at: snapshot.source_at,
+        records,
+        repository_admitted: true,
+        diagnostic_blocker: None,
+    })
+}
+
+fn institutional_page_bounds(total: usize, offset: usize, limit: usize) -> (usize, bool) {
+    let end = offset.saturating_add(limit).min(total);
+    (end, end == total)
+}
+
+fn institutional_holder_key(types: &[InstitutionalHolderType]) -> String {
+    types
+        .iter()
+        .map(|holder_type| match holder_type {
+            InstitutionalHolderType::Social => "social",
+            InstitutionalHolderType::BasicPension => "basic_pension",
+            InstitutionalHolderType::PensionProduct => "pension_product",
+        })
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
+fn institutional_cursor_token(
+    report_date: &str,
+    holder_key: &str,
+    batch_id: &str,
+    offset: usize,
+) -> String {
+    format!("v1|{report_date}|{holder_key}|{batch_id}|{offset}")
+}
+
+fn parse_institutional_cursor(
+    token: &str,
+    report_date: &str,
+    holder_key: &str,
+) -> Result<(String, usize), ServiceError> {
+    let parts = token.split('|').collect::<Vec<_>>();
+    if parts.len() != 5 || parts[0] != "v1" || parts[1] != report_date || parts[2] != holder_key {
+        return Err(invalid("invalid_cursor: institutional cursor is malformed"));
+    }
+    let offset = parts[4]
+        .parse::<usize>()
+        .map_err(|_| invalid("invalid_cursor: institutional cursor offset is invalid"))?;
+    Ok((parts[3].to_owned(), offset))
+}
+
 fn execute_mx_money_flow(
     client: &EastmoneyMxClient,
     command: QueryCommand,
@@ -3129,6 +3328,33 @@ fn register_eastmoney_client(
         maximum_payload_bytes,
         |client, request: &InstrumentDateRangeRequest| client.holder_counts(request),
     )?;
+    if EASTMONEY_INSTITUTIONAL_HOLDINGS_ADMITTED {
+        let institutional = client.clone();
+        let cache: Arc<Mutex<HashMap<String, InstitutionalSnapshot>>> =
+            Arc::new(Mutex::new(HashMap::new()));
+        registry.register_handler(
+            admitted(
+                Operation::InstitutionalHoldings,
+                "Eastmoney",
+                "one quarter-end A-share snapshot of social, basic-pension and pension-product top-ten circulating holders; A-share only; rank 1..10; page-level raw sha256",
+            ),
+            move |command| {
+                execute_institutional_holdings(
+                    &institutional,
+                    &cache,
+                    command,
+                    maximum_payload_bytes,
+                )
+            },
+        )?;
+    } else {
+        registry.register_unavailable(runtime_unavailable(
+            Operation::InstitutionalHoldings,
+            "Eastmoney",
+            "one quarter-end A-share snapshot of institutional top-ten circulating holders",
+            "Eastmoney institutional-holdings admission has not been proved",
+        ))?;
+    }
     register_eastmoney_typed(
         registry,
         &client,
@@ -6289,6 +6515,9 @@ fn map_eastmoney_error(operation: Operation, error: &EastmoneyError) -> ServiceE
         EastmoneyError::Authentication(_) => ServiceError::PermissionDenied(error.to_string()),
         EastmoneyError::Transport(_) => unavailable(operation, error),
         EastmoneyError::Unsupported(reason) => unsupported(operation, reason),
+        EastmoneyError::ReportNotPublished(message) => {
+            ServiceError::ReportNotPublished(message.clone())
+        }
         EastmoneyError::ResponseTooLarge { .. }
         | EastmoneyError::Decode(_)
         | EastmoneyError::Protocol(_)
@@ -6585,3 +6814,7 @@ mod tdx_query_release_tests;
 #[cfg(test)]
 #[path = "../tests/internal/qualified_trading_facts_tests.rs"]
 mod qualified_trading_facts_tests;
+
+#[cfg(test)]
+#[path = "../tests/internal/institutional_holdings_tests.rs"]
+mod institutional_holdings_tests;

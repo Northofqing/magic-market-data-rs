@@ -139,6 +139,9 @@ fn classify_eastmoney_error(error: EastmoneyError) -> SourceError {
         EastmoneyError::VerifiedEmpty(evidence) => {
             SourceError::try_next(FailureKind::NoData, evidence.to_string())
         }
+        EastmoneyError::ReportNotPublished(message) => {
+            SourceError::stop(FailureKind::Protocol, message)
+        }
         EastmoneyError::Decode(message) | EastmoneyError::Protocol(message) => {
             SourceError::try_next(FailureKind::Protocol, message)
         }

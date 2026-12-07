@@ -1684,6 +1684,11 @@ mod registered_option_request_regressions {
                 1,
             ),
             (
+                Operation::InstitutionalHoldings,
+                "magic.market.institutional_holdings.request",
+                1,
+            ),
+            (
                 Operation::LockupEvents,
                 "magic.market.lockup_events.request",
                 1,

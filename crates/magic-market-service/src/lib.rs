@@ -102,6 +102,7 @@ define_operations! {
     OfficialPublication => "official_publication",
     TradingCalendar => "trading_calendar",
     QualifiedTradingFacts => "qualified_trading_facts",
+    InstitutionalHoldings => "institutional_holdings",
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -734,6 +735,7 @@ fn provider_attempt_from_error(
             },
             false,
         ),
+        ServiceError::ReportNotPublished(_) => ("rejected", "report_not_published", true),
         ServiceError::FailedPrecondition(_) => ("rejected", "source_precondition", false),
         ServiceError::InvalidEvidence { .. } => ("rejected", "invalid_evidence", false),
         ServiceError::Internal(_) => ("rejected", "internal", false),
@@ -1009,6 +1011,8 @@ pub enum ServiceError {
     },
     #[error("source precondition failed: {0}")]
     FailedPrecondition(String),
+    #[error("report not published: {0}")]
+    ReportNotPublished(String),
     #[error("invalid {provider} evidence ({evidence_code}, {evidence_field}): {message}")]
     InvalidEvidence {
         provider: String,

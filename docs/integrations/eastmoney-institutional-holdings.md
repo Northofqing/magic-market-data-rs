@@ -1,0 +1,72 @@
+# Eastmoney InstitutionalHoldings admission evidence
+
+- Provider: `magic-eastmoney-rs` / `Eastmoney`
+- Admission constant: `INSTITUTIONAL_HOLDINGS_ADMITTED`
+- Source: `RPT_F10_EH_FREEHOLDERS`
+- Host: `datacenter-web.eastmoney.com` (already allowlisted)
+- Path: `/api/data/v1/get`
+- Request shape: `source=HSF10&client=PC`, `pageSize=2500`, `SECUCODE` range filter
+- Report period under test: `2026-09-30`
+
+## Live probe
+
+Command:
+
+```bash
+cargo run -p magic-eastmoney-rs --example institutional_holdings_probe -- 2026-09-30
+```
+
+Result (post-fix run):
+
+- `records=1074`, `complete=true`
+- `Social=746`, `BasicPension=190`, `PensionProduct=138`
+- `batch_id=Eastmoney:institutional-holdings:2026-09-30:<observed_at>`
+- A-share ranges: 160 blocks (000/001/002/003, 300/301/302, 600/601/603/605, 688/689, 920)
+- B-share ranges: 30 blocks (200/201/900), used only for the sentinel subtraction
+- Sentinel: full-market count minus B-share counts equals the sum of A-share range rows;
+  a mismatch fails the snapshot instead of returning a short page.
+
+The probe makes 191 requests (160 A + 30 B + 1 full-market sentinel) through the
+provider's fixed 1 request/second pacing.
+
+## Boundaries
+
+- A shares only; B shares (200/201/900) are excluded from the result.
+- `HOLDER_RANK` 1..10 only; source rows at 11..20 are dropped.
+- `NOTICE_DATE` is the record `update_date`; `UPDATE_DATE` is `source_at`.
+- The record PIT key is `(instrument, report_date, rank, holder_name)` because
+  `HOLDER_CODE` is null for individual holders and `MXID` is not a row identity.
+- Raw page bytes are hashed into `raw_sha256`; raw bytes are retained server-side,
+  not embedded in the gRPC record.
+
+## Repeated live and serial probes
+
+The four runs below were captured before the final `observed_at` UTC normalization; the
+current provider emits UTC (`Z`) for `evidence.observed_at` and keeps `source_at` at
+`+08:00`. All four post-fix runs on 2026-12-07 returned the same result
+(`records=1074`, `Social=746`, `BasicPension=190`, `PensionProduct=138`,
+`complete=true`):
+
+| Run | observed_at (+08:00) | batch |
+| --- | --- | --- |
+| 1 | 12:24:35 | `Eastmoney:institutional-holdings:2026-09-30:2026-12-07T12:24:35+08:00` |
+| 2 (serial 1) | 12:27:52 | `...T12:27:52+08:00` |
+| 3 (serial 2) | 12:31:08 | `...T12:31:08+08:00` |
+| 4 (serial 3) | 12:34:23 | `...T12:34:23+08:00` |
+
+Runs 1-2 are the independent live probes; runs 2-4 are the three serial calls.
+The provider's 1 request/second pacing was in effect for every run.
+
+## Gate C provider evidence
+
+- Full-record comparison on 2026-09-30: 1,074 provider records were matched
+  against the raw A-share partition snapshot (`55,729` rows). Result:
+  `missing raw keys = 0`, `field mismatches = 0` across `shares`,
+  `update_date` (= `NOTICE_DATE`), `evidence.source_at` (= `UPDATE_DATE`),
+  `free_float_ratio` and `rank`.
+- Family counts: `social 746/598`, `basic_pension 190/175`,
+  `pension_product 138/127` (rows/stocks), `rank>10 = 0`.
+- `2026-12-31` probe returns typed `ReportNotPublished` (mapped to gRPC
+  `FAILED_PRECONDITION`, reason `report_not_published`, retryable=true).
+- gRPC end-to-end pagination and deployment are still Gate C/D work; the
+  cursor and page-bound logic has unit coverage.

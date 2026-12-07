@@ -43,10 +43,11 @@ pub use calendar::{
 pub use capital::{
     BlockTrade, BlockTrades, BoardFlow, BoardFlows, CapitalCapabilities, DividendPlan,
     DividendPlans, FlowInterval, FlowScope, FundFlowPoint, FundFlowRequest, FundFlowSeries,
-    HolderCount, HolderCounts, InstrumentDateRangeRequest, LockupEvent, LockupEvents,
-    MarginBalance, MarginData, NorthboundChannel, NorthboundDailyRequest, NorthboundDailyStat,
-    NorthboundDailyStatistics, NorthboundQuotaBalance, NorthboundTopTurnover, PostCloseFlow,
-    PostCloseFlowRequest, PostCloseFlows,
+    HolderCount, HolderCounts, InstitutionalHolderType, InstitutionalHolding,
+    InstitutionalHoldings, InstitutionalHoldingsRequest, InstrumentDateRangeRequest, LockupEvent,
+    LockupEvents, MarginBalance, MarginData, NorthboundChannel, NorthboundDailyRequest,
+    NorthboundDailyStat, NorthboundDailyStatistics, NorthboundQuotaBalance, NorthboundTopTurnover,
+    PostCloseFlow, PostCloseFlowRequest, PostCloseFlows,
 };
 pub use company::{
     CompanyCapabilities, FinancialLine, FinancialStatement, FinancialStatements, ProfileFact,

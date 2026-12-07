@@ -71,6 +71,7 @@ enum Operation {
   OPERATION_OFFICIAL_PUBLICATION = 65;
   OPERATION_TRADING_CALENDAR = 66;
   OPERATION_QUALIFIED_TRADING_FACTS = 67;
+  OPERATION_INSTITUTIONAL_HOLDINGS = 68;
 }
 
 enum AdmissionState {
@@ -391,6 +392,7 @@ service MarketDataService {
   rpc OfficialPublication(QueryRequest) returns (QueryResponse);
   rpc TradingCalendar(QueryRequest) returns (QueryResponse);
   rpc QualifiedTradingFacts(QueryRequest) returns (QueryResponse);
+  rpc InstitutionalHoldings(QueryRequest) returns (QueryResponse);
 }
 
 service MarketEventService {

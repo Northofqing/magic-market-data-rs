@@ -70,6 +70,7 @@ $publicFiles = @(
     @("grpc-futures-delivery-v2.md", "docs/integrations/grpc-futures-delivery-v2.md"),
     @("grpc-trading-calendar.md", "docs/integrations/grpc-trading-calendar.md"),
     @("grpc-qualified-trading-facts.md", "docs/integrations/grpc-qualified-trading-facts.md"),
+    @("grpc-institutional-holdings.md", "docs/integrations/grpc-institutional-holdings.md"),
     @("futures-delivery-2026-09.fixture.json", "docs/integrations/futures-delivery-2026-09.fixture.json"),
     @("grpc-derived-products.md", "docs/integrations/grpc-derived-products.md"),
     @("grpc-market-announcements-coverage-v2.md", "docs/integrations/grpc-market-announcements-coverage-v2.md"),
@@ -133,8 +134,8 @@ if (-not $serviceMatch.Success) {
     throw "market.proto has no MarketDataService block"
 }
 $rpcCount = [regex]::Matches($serviceMatch.Groups['body'].Value, '\brpc\s+').Count
-if ($rpcCount -ne 67) {
-    throw "client bundle must contain exactly 67 MarketDataService RPCs, got $rpcCount"
+if ($rpcCount -ne 68) {
+    throw "client bundle must contain exactly 68 MarketDataService RPCs, got $rpcCount"
 }
 
 $generatedAt = [DateTimeOffset]::UtcNow.ToString("O")
@@ -163,6 +164,7 @@ $metadata = @"
   "market_announcements_supported_schema_versions": [1, 2],
   "realtime_quotes_schema_version": 1,
   "current_auction_observations_schema_version": 1,
+  "institutional_holdings_schema_version": 1,
   "economic_release_observations_schema_version": 1,
   "economic_release_schedule_schema_version": 1,
   "futures_delivery_schema_version": 2,
@@ -204,7 +206,10 @@ publication date labels never supply QueryResponse.source_at.
 TradingCalendar returns the checked-in SSE 2026 trading-day revision (schema version 1,
 242 days, source_at = notice publication date). QualifiedTradingFacts returns
 provider-observed lifecycle fields plus observation-day price band (schema version 1);
-suspension has no source and an explicit request is typed Unsupported. SecurityProfiles and LimitPools records
+suspension has no source and an explicit request is typed Unsupported.
+InstitutionalHoldings returns quarter-end A-share top-ten circulating holders for social
+security, basic pension and pension products (schema version 1); rank is 1..10, B shares
+are excluded, and pagination is bound to one provider snapshot. SecurityProfiles and LimitPools records
 are schema version 2 (unverified source share counts; source-provided is_st).
 GetHealth and GetListenerStatus expose append-only aggregate runtime observability fields.
 When deployment_build_identity is non-null, compare every field with GetHealth.build_identity
@@ -242,6 +247,7 @@ $manifestFiles = @(
     "eastmoney-board-memberships.md",
     "grpc-trading-calendar.md",
     "grpc-qualified-trading-facts.md",
+    "grpc-institutional-holdings.md",
     "bundle-metadata.json",
     "README.md"
 )

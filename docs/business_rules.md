@@ -1488,3 +1488,37 @@ because the arms can disagree about which instruments have no last price.
 Every other failure leaves both lists empty; a batch is never partially
 published. Each list is bounded by the request's 1..=60 unique instruments, and
 truncation is forbidden: a longer list is a failure, never a shortened field.
+
+## BR-076 Institutional holdings are a quarterly A-share top-ten snapshot
+
+`InstitutionalHoldings` (op 68) returns only quarter-end report dates
+(`YYYY-03-31/06-30/09-30/12-31`), one market-wide A-share snapshot per request, and
+only rows whose source `HOLDER_RANK` is 1..=10. A-share means SH 600/601/603/605,
+STAR 688/689, SZ 000/001/002/003, ChiNext 300/301/302 and BJ 920; B shares
+(200/201/900) are excluded because the source's `SHARES_TYPE="A股"` filter leaks
+them. A report period with no disclosed rows returns typed `report_not_published`,
+never a successful empty array.
+
+`holder_type` is a server-side classification rule, not a source enum: `social`
+matches `HOLDER_TYPE="全国社保基金"` or a holder name containing `社保`;
+`basic_pension` requires `HOLDER_TYPE="基本养老基金"`; `pension_product` requires
+a holder name containing `养老金产品` (observed source types `其它`,
+`其他理财产品`, `企业年金`). Holder names are retained verbatim and are never
+merged or fuzzy-normalized. The PIT identity is
+`(instrument, report_date, rank, holder_name)`; `HOLDER_CODE` is null for individual
+holders and `MXID` is not a row identity, so neither may replace `rank`.
+
+`update_date` is the company `NOTICE_DATE`; `source_at` is the source
+`UPDATE_DATE` at `00:00:00+08:00`; `revision` is
+`UPDATE_DATE:shares:raw_sha256[..12]`. Shares are exact source shares, not
+lots or ten-thousands; `free_float_ratio` is the source percentage divided by
+100 and is null when the source omits it.
+
+A batch is complete only after every code-range page reports
+`count == rows <= 2500` and the sum of A-share range rows equals the full-market
+count minus the B-share range counts. Any short page, sentinel mismatch, duplicate
+key with conflicting values or schema drift fails the whole snapshot; a page or
+snapshot is never silently truncated. gRPC pagination uses an opaque cursor bound
+to the report date, holder set and batch identity; `complete=true` and
+`next_cursor=null` only on the last page. A changed batch identity invalidates the
+cursor rather than mixing pages from two snapshots.

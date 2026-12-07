@@ -754,6 +754,7 @@ implement_query_service! {
         official_publication => OfficialPublication,
         trading_calendar => TradingCalendar,
         qualified_trading_facts => QualifiedTradingFacts,
+        institutional_holdings => InstitutionalHoldings,
 }
 
 pub(crate) fn grpc_operation(operation: Operation) -> v1::Operation {
@@ -825,6 +826,7 @@ pub(crate) fn grpc_operation(operation: Operation) -> v1::Operation {
         Operation::OfficialPublication => v1::Operation::OfficialPublication,
         Operation::TradingCalendar => v1::Operation::TradingCalendar,
         Operation::QualifiedTradingFacts => v1::Operation::QualifiedTradingFacts,
+        Operation::InstitutionalHoldings => v1::Operation::InstitutionalHoldings,
     }
 }
 
@@ -1181,6 +1183,20 @@ fn status_from_error(request_id: &str, operation: Operation, error: ServiceError
                 String::new(),
                 None,
                 attempts,
+            )
+        }
+        ServiceError::ReportNotPublished(message) => {
+            log_service_failure(request_id, operation, "report_not_published");
+            (
+                Code::FailedPrecondition,
+                "report_not_published",
+                true,
+                message,
+                String::new(),
+                String::new(),
+                String::new(),
+                None,
+                Vec::new(),
             )
         }
         ServiceError::FailedPrecondition(message) => {

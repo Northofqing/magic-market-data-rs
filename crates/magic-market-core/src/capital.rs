@@ -99,6 +99,239 @@ pub struct HolderCount {
     pub evidence: SourceEvidence,
 }
 
+fn serialize_optional_decimal_ratio<S>(
+    value: &Option<Ratio>,
+    serializer: S,
+) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    match value {
+        Some(ratio) => serializer.serialize_f64(ratio.get()),
+        None => serializer.serialize_none(),
+    }
+}
+
+/// Holder family admitted by the institutional top-ten circulating-holder op.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InstitutionalHolderType {
+    Social,
+    BasicPension,
+    PensionProduct,
+}
+
+/// One top-ten circulating-shareholder row for an institutional holder.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct InstitutionalHolding {
+    report_date: IsoDate,
+    instrument: InstrumentId,
+    holder_name: NonEmptyText,
+    holder_type: InstitutionalHolderType,
+    rank: PositiveU32,
+    shares: Quantity,
+    #[serde(serialize_with = "serialize_optional_decimal_ratio")]
+    free_float_ratio: Option<Ratio>,
+    update_date: IsoDate,
+    revision: NonEmptyText,
+    source_url: NonEmptyText,
+    raw_sha256: NonEmptyText,
+    evidence: SourceEvidence,
+}
+
+impl InstitutionalHolding {
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        report_date: IsoDate,
+        instrument: InstrumentId,
+        holder_name: NonEmptyText,
+        holder_type: InstitutionalHolderType,
+        rank: PositiveU32,
+        shares: Quantity,
+        free_float_ratio: Option<Ratio>,
+        update_date: IsoDate,
+        revision: NonEmptyText,
+        source_url: NonEmptyText,
+        raw_sha256: NonEmptyText,
+        evidence: SourceEvidence,
+    ) -> Result<Self, crate::CoreError> {
+        if rank.get() > 10 {
+            return Err(crate::CoreError::InvalidRequest(
+                "institutional holding rank must be in 1..=10".into(),
+            ));
+        }
+        if shares.get() <= 0.0 {
+            return Err(crate::CoreError::InvalidRequest(
+                "institutional holding shares must be positive".into(),
+            ));
+        }
+        if update_date.as_str() < report_date.as_str() {
+            return Err(crate::CoreError::InvalidRequest(
+                "institutional holding update_date must not precede report_date".into(),
+            ));
+        }
+        let hash = raw_sha256.as_str();
+        if hash.len() != 64
+            || !hash
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        {
+            return Err(crate::CoreError::InvalidRequest(
+                "institutional holding raw_sha256 must be 64 lowercase hex characters".into(),
+            ));
+        }
+        if evidence.source_at().is_none() {
+            return Err(crate::CoreError::InvalidRequest(
+                "institutional holding evidence requires source_at".into(),
+            ));
+        }
+        Ok(Self {
+            report_date,
+            instrument,
+            holder_name,
+            holder_type,
+            rank,
+            shares,
+            free_float_ratio,
+            update_date,
+            revision,
+            source_url,
+            raw_sha256,
+            evidence,
+        })
+    }
+
+    pub fn report_date(&self) -> &IsoDate {
+        &self.report_date
+    }
+
+    pub fn instrument(&self) -> &InstrumentId {
+        &self.instrument
+    }
+
+    pub fn holder_name(&self) -> &NonEmptyText {
+        &self.holder_name
+    }
+
+    pub fn holder_type(&self) -> InstitutionalHolderType {
+        self.holder_type
+    }
+
+    pub fn rank(&self) -> PositiveU32 {
+        self.rank
+    }
+
+    pub fn shares(&self) -> Quantity {
+        self.shares
+    }
+
+    pub fn free_float_ratio(&self) -> Option<Ratio> {
+        self.free_float_ratio
+    }
+
+    pub fn update_date(&self) -> &IsoDate {
+        &self.update_date
+    }
+
+    pub fn revision(&self) -> &NonEmptyText {
+        &self.revision
+    }
+
+    pub fn source_url(&self) -> &NonEmptyText {
+        &self.source_url
+    }
+
+    pub fn raw_sha256(&self) -> &NonEmptyText {
+        &self.raw_sha256
+    }
+
+    pub fn evidence(&self) -> &SourceEvidence {
+        &self.evidence
+    }
+}
+
+impl SourcedRecord for InstitutionalHolding {
+    fn provider_id(&self) -> crate::ProviderId {
+        self.evidence.provider()
+    }
+
+    fn evidence_batch_id(&self) -> &str {
+        self.evidence.batch_id()
+    }
+
+    fn evidence_source_at(&self) -> Option<&str> {
+        self.evidence.source_at()
+    }
+
+    fn evidence_observed_at(&self) -> Option<&str> {
+        Some(self.evidence.observed_at())
+    }
+}
+
+/// Bounded market-level request for one report period's institutional holdings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct InstitutionalHoldingsRequest {
+    report_date: IsoDate,
+    holder_types: Vec<InstitutionalHolderType>,
+}
+
+impl InstitutionalHoldingsRequest {
+    pub fn new(
+        report_date: IsoDate,
+        holder_types: Vec<InstitutionalHolderType>,
+    ) -> Result<Self, crate::CoreError> {
+        if !matches!(
+            &report_date.as_str()[5..],
+            "03-31" | "06-30" | "09-30" | "12-31"
+        ) {
+            return Err(crate::CoreError::InvalidRequest(
+                "institutional holdings report_date must be a quarter end".into(),
+            ));
+        }
+        if holder_types.is_empty() {
+            return Err(crate::CoreError::InvalidRequest(
+                "institutional holdings holder_types must not be empty".into(),
+            ));
+        }
+        let mut seen = HashSet::with_capacity(holder_types.len());
+        for holder_type in &holder_types {
+            if !seen.insert(*holder_type) {
+                return Err(crate::CoreError::InvalidRequest(
+                    "institutional holdings holder_types must be unique".into(),
+                ));
+            }
+        }
+        Ok(Self {
+            report_date,
+            holder_types,
+        })
+    }
+
+    pub fn report_date(&self) -> &IsoDate {
+        &self.report_date
+    }
+
+    pub fn holder_types(&self) -> &[InstitutionalHolderType] {
+        &self.holder_types
+    }
+}
+
+#[derive(Deserialize)]
+struct InstitutionalHoldingsRequestWire {
+    report_date: IsoDate,
+    holder_types: Vec<InstitutionalHolderType>,
+}
+
+impl<'de> Deserialize<'de> for InstitutionalHoldingsRequest {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let wire = InstitutionalHoldingsRequestWire::deserialize(deserializer)?;
+        Self::new(wire.report_date, wire.holder_types).map_err(de::Error::custom)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LockupEvent {
     pub instrument: InstrumentId,
@@ -899,6 +1132,14 @@ pub trait HolderCounts {
     ) -> Result<DataBatch<HolderCount>, Self::Error>;
 }
 
+pub trait InstitutionalHoldings {
+    type Error: std::error::Error + Send + Sync + 'static;
+    fn institutional_holdings(
+        &self,
+        request: &InstitutionalHoldingsRequest,
+    ) -> Result<DataBatch<InstitutionalHolding>, Self::Error>;
+}
+
 pub trait LockupEvents {
     type Error: std::error::Error + Send + Sync + 'static;
     fn lockup_events(
@@ -929,4 +1170,84 @@ pub trait NorthboundDailyStatistics {
         &self,
         request: &NorthboundDailyRequest,
     ) -> Result<DataBatch<NorthboundDailyStat>, Self::Error>;
+}
+
+#[cfg(test)]
+mod institutional_holding_tests {
+    use super::*;
+    use crate::{AssetClass, Exchange, ProviderId};
+
+    fn instrument() -> InstrumentId {
+        InstrumentId::new(Exchange::Shanghai, "600000", AssetClass::Equity).expect("instrument")
+    }
+
+    fn evidence() -> SourceEvidence {
+        SourceEvidence::new(
+            ProviderId::Eastmoney,
+            "2026-12-07T08:00:00+08:00",
+            "batch-1",
+        )
+        .expect("evidence")
+        .with_source_at("2026-10-31T00:00:00+08:00")
+        .expect("source_at")
+    }
+
+    #[test]
+    fn report_date_must_be_a_quarter_end() {
+        let date = IsoDate::new("2026-09-29").expect("date");
+        let error = InstitutionalHoldingsRequest::new(date, vec![InstitutionalHolderType::Social])
+            .expect_err("non-quarter date must fail");
+        assert!(error.to_string().contains("quarter end"));
+    }
+
+    #[test]
+    fn holder_types_must_be_non_empty_and_unique() {
+        let date = IsoDate::new("2026-09-30").expect("date");
+        assert!(InstitutionalHoldingsRequest::new(date.clone(), Vec::new()).is_err());
+        assert!(InstitutionalHoldingsRequest::new(
+            date,
+            vec![
+                InstitutionalHolderType::Social,
+                InstitutionalHolderType::Social
+            ]
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn holding_rejects_rank_above_ten_and_bad_hash() {
+        let record = || {
+            InstitutionalHolding::new(
+                IsoDate::new("2026-09-30").expect("date"),
+                instrument(),
+                NonEmptyText::new("全国社保基金一零四组合").expect("name"),
+                InstitutionalHolderType::Social,
+                PositiveU32::new(11).expect("rank"),
+                Quantity::new(100.0).expect("shares"),
+                None,
+                IsoDate::new("2026-10-30").expect("notice"),
+                NonEmptyText::new("revision").expect("revision"),
+                NonEmptyText::new("https://example.test/query").expect("url"),
+                NonEmptyText::new("a".repeat(64)).expect("hash"),
+                evidence(),
+            )
+        };
+        assert!(record().is_err());
+
+        let short_hash = InstitutionalHolding::new(
+            IsoDate::new("2026-09-30").expect("date"),
+            instrument(),
+            NonEmptyText::new("全国社保基金一零四组合").expect("name"),
+            InstitutionalHolderType::Social,
+            PositiveU32::new(1).expect("rank"),
+            Quantity::new(100.0).expect("shares"),
+            None,
+            IsoDate::new("2026-10-30").expect("notice"),
+            NonEmptyText::new("revision").expect("revision"),
+            NonEmptyText::new("https://example.test/query").expect("url"),
+            NonEmptyText::new("abc").expect("hash"),
+            evidence(),
+        );
+        assert!(short_hash.is_err());
+    }
 }

@@ -5,11 +5,11 @@
 | 项目 | 状态 |
 | --- | --- |
 | Protobuf v1 合同 | 已建立，可生成客户端 |
-| 67 个只读数据族 RPC | 已进入 v1 Proto；新增 `TradingCalendar` SSE 签入修订交易日历与 `QualifiedTradingFacts` provider-sourced 观察值合同 |
+| 68 个只读数据族 RPC | 已进入 v1 Proto；新增 `TradingCalendar` SSE 签入修订交易日历、`QualifiedTradingFacts` provider-sourced 观察值与 `InstitutionalHoldings` 季度机构持仓合同 |
 | 能力与健康接口 | 已进入 v1 Proto |
 | TDX 动态监控列表、异动订阅、重放、Agent 流 | 已进入 v1 Proto |
 | gRPC Server | 已实现并在当前 Windows 工作站运行受限联调实例 |
-| Unary Provider composition | 67 个操作精确登记；65 个操作至少有一个正式 handler；`EconomicCalendar` 与 `Auctions` 仅保留显式诊断路径（前者因金十免费日历/API 已退役，后者因妙想自然语言应答表数在单次会话内不稳定而于 2026-09-21 撤回准入）；Provider 备选与诊断状态由 `GetCapabilities` 精确返回 |
+| Unary Provider composition | 68 个操作精确登记；66 个操作至少有一个正式 handler；`EconomicCalendar` 与 `Auctions` 仅保留显式诊断路径（前者因金十免费日历/API 已退役，后者因妙想自然语言应答表数在单次会话内不稳定而于 2026-09-21 撤回准入）；Provider 备选与诊断状态由 `GetCapabilities` 精确返回 |
 | TDX 数据/异动正式准入 | 价格、累计成交量、累计成交额、昨收、OHLC 与三类带 Core 证据的 trigger/rearm 事件为生产数据；状态消息仍为 `UNADMITTED` |
 
 另一个项目现在可以根据 Proto 生成客户端并连接当前受限联调实例。实例地址、证书和
@@ -308,6 +308,7 @@ OutcomeDailyBars          UpperLimitPoolReview
 CurrentAuctionObservations EconomicReleaseObservations
 EconomicReleaseSchedule
 TradingCalendar            QualifiedTradingFacts
+InstitutionalHoldings
 ```
 
 除可选的终端自选股镜像（§8「终端自选股镜像」）外，所有方法都是只读 unary RPC。没有账户、资产、持仓、委托、撤单或成交写接口。
@@ -504,14 +505,14 @@ Windows Agent 只启动同目录 `magic-market-monitor-server.exe`，并从同�
 
 ## 10. 当前实现状态
 
-- Protobuf/descriptor、67 个 unary RPC、health/capabilities、Bearer auth、远程 mTLS、
+- Protobuf/descriptor、68 个 unary RPC、health/capabilities、Bearer auth、远程 mTLS、
   blocking 调用隔离均已实现；
 - 事件服务已实现严格 generation/sequence、同 generation 有界 replay、过滤和慢消费者
   显式终止；
 - TDX Agent 双向流、空闲心跳、服务端存活截止时间、动态全量 watchlist replacement 和
   Windows 固定 sibling monitor 重启/转发已实现；五类本地终端字段和三类带证据的
   异动 trigger/rearm 进入生产事件流；
-- unary registry 对 67 个操作逐项精确登记；除 `EconomicCalendar` 和 `Auctions` 外，每个操作至少有一个证据支持的正式 handler；该日历操作因金十免费日历/API 于 2025-12-01 退役而 fail-closed，竞价操作因妙想自然语言应答表数在单次会话内不稳定而于 2026-09-21 撤回准入，两者均仅保留显式诊断路径；
+- unary registry 对 68 个操作逐项精确登记；除 `EconomicCalendar` 和 `Auctions` 外，每个操作至少有一个证据支持的正式 handler；该日历操作因金十免费日历/API 于 2025-12-01 退役而 fail-closed，竞价操作因妙想自然语言应答表数在单次会话内不稳定而于 2026-09-21 撤回准入，两者均仅保留显式诊断路径；
   除既有 Tencent、Eastmoney、CNInfo、CFETS、FRED、SEC EDGAR、WallstreetCN、Jin10、
   HKEX、THS、State Council、iWencai 与官方 `HithinkFinance` 扶摇 API 外，也可精确选择
   TDX 公共协议、Sina、SSE、SZSE、
@@ -1018,6 +1019,7 @@ FRED `release_date` 只证明日期，不证明具体发布时间；`release_las
 | `CurrentAuctionObservations` / `HithinkFinance` | `magic.market.current_auction_observations.request` (`{"instruments":[...],"stage":"live|final"}`) | `magic.market.current_auction_observation` |
 | `EconomicReleaseObservations` / `Jin10` | `magic.market.economic_release_observations.request` (`{"limit":20,"country":"中国"}`) | `magic.market.economic_release_observation` |
 | `EconomicReleaseSchedule` / `Fred` | `magic.market.economic_release_schedule.request` (`{"start":"YYYY-MM-DD","end":"YYYY-MM-DD","limit":20}`) | `magic.market.economic_release_schedule_entry` |
+| `InstitutionalHoldings` / `Eastmoney` | `magic.market.institutional_holdings.request` (`{"report_date":"2026-09-30","holder_types":["social","basic_pension","pension_product"],"cursor":null,"limit":500}`) | `magic.market.institutional_holding`; [contract](grpc-institutional-holdings.md) |
 | `MarketBreadth` | `magic.market.market_breadth.request` (`{"source_date":"YYYY-MM-DD"}`) | `magic.market.market_breadth_diagnostic` |
 
 例如技术日 K 诊断的业务 JSON 为：
@@ -1352,3 +1354,16 @@ typed `Unsupported`（`UNIMPLEMENTED` / `reason_code=capability_unadmitted`）�
 [`grpc-qualified-trading-facts.md`](grpc-qualified-trading-facts.md)。本操作在 proto 中
 已登记；部署后由 `GetCapabilities` 返回 `Composition` provider scope，客户端 bundle
 需随 `contract_sha256` 变更重新生成并重钉。
+
+
+## 17. 机构持仓（InstitutionalHoldings，op 68，2026-12-07）
+
+`InstitutionalHoldings` 是 append-only 的第 68 个操作，按季度末返回社保基金、基本养老保险
+基金与养老金产品在前十大流通股东中的持仓行。仅 A 股（SH/SZ/BJ 920），B 股 200/201/900
+显式排除；`rank` 只返回 1..10；`update_date` 取公司 `NOTICE_DATE`，`source_at` 取来源
+`UPDATE_DATE 00:00:00+08:00`；PIT 键为 `(instrument, report_date, rank, holder_name)`。
+请求 schema `magic.market.institutional_holdings.request` v1；记录 schema
+`magic.market.institutional_holding` v1。完整字段、分类规则、分页与失败语义见
+[`grpc-institutional-holdings.md`](grpc-institutional-holdings.md)。本操作在 proto 中
+已登记；部署后由 `GetCapabilities` 返回 `Eastmoney` provider scope，客户端 bundle 需随
+`contract_sha256` 变更重新生成并重钉。

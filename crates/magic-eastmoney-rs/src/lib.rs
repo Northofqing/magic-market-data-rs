@@ -14,6 +14,8 @@ mod discovery;
 mod dragon_tiger;
 mod error;
 mod fund_flow;
+mod institutional_holdings;
+pub use institutional_holdings::INSTITUTIONAL_HOLDINGS_ADMITTED;
 mod limit_pool;
 mod mapping;
 mod market_rankings;

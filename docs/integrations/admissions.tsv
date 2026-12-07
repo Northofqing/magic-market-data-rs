@@ -76,3 +76,4 @@ magic-eastmoney-rs	Eastmoney	RESEARCH_REPORTS_ADMITTED	true	docs/integrations/ea
 magic-eastmoney-rs	Eastmoney	RESEARCH_DOCUMENTS_ADMITTED	true	docs/integrations/eastmoney-web.md	admitted	2026-10-18	3	3	-	-	2026-10-18	completed
 magic-eastmoney-rs	Eastmoney	BOARD_MEMBERSHIPS_EASTMONEY_ADMITTED	true	docs/integrations/eastmoney-board-memberships.md	admitted	2026-10-18	2	3	-	-	2026-10-18	completed
 magic-eastmoney-rs	Eastmoney	BOARD_CONSTITUENTS_EASTMONEY_ADMITTED	true	docs/integrations/eastmoney-board-constituents.md	admitted	2026-10-21	2	3	-	-	2026-10-21	completed
+magic-eastmoney-rs	Eastmoney	INSTITUTIONAL_HOLDINGS_ADMITTED	true	docs/integrations/eastmoney-institutional-holdings.md	admitted	2026-12-07	2	3	-	-	2026-12-07	completed
