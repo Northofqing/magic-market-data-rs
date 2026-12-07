@@ -1,6 +1,6 @@
 # InstitutionalHoldings（op 68）合同
 
-状态：Gate B/C 已通过；Gate D 已于 2026-12-07 部署（`2fc1838`，bundle `2026-12-07.1`）。Mac 侧重钉/单数 schema 适配待完成。仅 A 股季度末前十大流通股东快照。
+状态：Gate B/C 已通过；Gate D 已于 2026-12-07 部署（`d1b18a3`，bundle `2026-12-07.2`；`.1` 已被 NQ 热修取代）。Mac 侧重钉/单数 schema 适配待完成。仅 A 股季度末前十大流通股东快照。
 
 ## RPC 与 schema
 
