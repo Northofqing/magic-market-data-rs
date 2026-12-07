@@ -121,6 +121,10 @@ pub enum InstitutionalHolderType {
     PensionProduct,
 }
 
+/// Version of the server-side name/type rule that classifies a holder into
+/// [`InstitutionalHolderType`]. Bump it whenever the rule changes.
+pub const INSTITUTIONAL_HOLDER_TYPE_RULE_VERSION: &str = "holder-type-v1";
+
 /// One top-ten circulating-shareholder row for an institutional holder.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct InstitutionalHolding {
@@ -128,6 +132,7 @@ pub struct InstitutionalHolding {
     instrument: InstrumentId,
     holder_name: NonEmptyText,
     holder_type: InstitutionalHolderType,
+    holder_type_rule_version: NonEmptyText,
     rank: PositiveU32,
     shares: Quantity,
     #[serde(serialize_with = "serialize_optional_decimal_ratio")]
@@ -190,6 +195,7 @@ impl InstitutionalHolding {
             instrument,
             holder_name,
             holder_type,
+            holder_type_rule_version: NonEmptyText::new(INSTITUTIONAL_HOLDER_TYPE_RULE_VERSION)?,
             rank,
             shares,
             free_float_ratio,
@@ -215,6 +221,10 @@ impl InstitutionalHolding {
 
     pub fn holder_type(&self) -> InstitutionalHolderType {
         self.holder_type
+    }
+
+    pub fn holder_type_rule_version(&self) -> &NonEmptyText {
+        &self.holder_type_rule_version
     }
 
     pub fn rank(&self) -> PositiveU32 {
@@ -1249,5 +1259,28 @@ mod institutional_holding_tests {
             evidence(),
         );
         assert!(short_hash.is_err());
+    }
+
+    #[test]
+    fn holding_carries_holder_type_rule_version() {
+        let holding = InstitutionalHolding::new(
+            IsoDate::new("2026-09-30").expect("date"),
+            instrument(),
+            NonEmptyText::new("全国社保基金一零四组合").expect("name"),
+            InstitutionalHolderType::Social,
+            PositiveU32::new(1).expect("rank"),
+            Quantity::new(100.0).expect("shares"),
+            None,
+            IsoDate::new("2026-10-30").expect("notice"),
+            NonEmptyText::new("revision").expect("revision"),
+            NonEmptyText::new("https://example.test/query").expect("url"),
+            NonEmptyText::new("a".repeat(64)).expect("hash"),
+            evidence(),
+        )
+        .expect("holding");
+        assert_eq!(
+            holding.holder_type_rule_version().as_str(),
+            INSTITUTIONAL_HOLDER_TYPE_RULE_VERSION
+        );
     }
 }

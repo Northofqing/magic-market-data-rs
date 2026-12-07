@@ -1,0 +1,842 @@
+[
+  {
+    "raw": {
+      "SECUCODE": "600335.SH",
+      "SECURITY_CODE": "600335",
+      "HOLDER_RANK": 8,
+      "HOLDER_NAME": "鹏华基金管理有限公司–社保基金1804组合",
+      "HOLDER_TYPE": "其它",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 2173050,
+      "FREE_HOLDNUM_RATIO": 0.146091628718,
+      "NOTICE_DATE": "2026-10-23 00:00:00",
+      "UPDATE_DATE": "2026-10-23 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70424229",
+      "HOLDER_STATEE": null
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shanghai",
+        "code": "600335",
+        "asset_class": "Equity"
+      },
+      "holder_name": "鹏华基金管理有限公司–社保基金1804组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 8,
+      "shares": 2173050.0,
+      "free_float_ratio": 0.0014609162871799999,
+      "update_date": "2026-10-23",
+      "revision": "2026-10-23:2173050:184081b27f2a",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22600300.SH%22%29%28SECUCODE%3C%3D%22600399.SH%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "184081b27f2a783126557bb53431372ac9ad0b2ab8c754ff367e94b0f427b93a",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-23T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000027.SZ",
+      "SECURITY_CODE": "000027",
+      "HOLDER_RANK": 9,
+      "HOLDER_NAME": "汇添富基金管理股份有限公司-社保基金一五零二组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 8916484,
+      "FREE_HOLDNUM_RATIO": 0.187423863871,
+      "NOTICE_DATE": "2026-10-29 00:00:00",
+      "UPDATE_DATE": "2026-10-29 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70413066",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000027",
+        "asset_class": "Equity"
+      },
+      "holder_name": "汇添富基金管理股份有限公司-社保基金一五零二组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 9,
+      "shares": 8916484.0,
+      "free_float_ratio": 0.00187423863871,
+      "update_date": "2026-10-29",
+      "revision": "2026-10-29:8916484:5b090efdcf84",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000000.SZ%22%29%28SECUCODE%3C%3D%22000099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "5b090efdcf84013339a0e7005b490b98b62fedf6eadaf6396bee525333888245",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-29T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000028.SZ",
+      "SECURITY_CODE": "000028",
+      "HOLDER_RANK": 2,
+      "HOLDER_NAME": "全国社保基金四一三组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 8579905,
+      "FREE_HOLDNUM_RATIO": 1.419701998603,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70010413",
+      "HOLDER_STATEE": null
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000028",
+        "asset_class": "Equity"
+      },
+      "holder_name": "全国社保基金四一三组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 2,
+      "shares": 8579905.0,
+      "free_float_ratio": 0.014197019986029999,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:8579905:5b090efdcf84",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000000.SZ%22%29%28SECUCODE%3C%3D%22000099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "5b090efdcf84013339a0e7005b490b98b62fedf6eadaf6396bee525333888245",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000036.SZ",
+      "SECURITY_CODE": "000036",
+      "HOLDER_RANK": 9,
+      "HOLDER_NAME": "华夏基金管理有限公司-社保基金四二二组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 8504780,
+      "FREE_HOLDNUM_RATIO": 0.606193426689,
+      "NOTICE_DATE": "2026-10-27 00:00:00",
+      "UPDATE_DATE": "2026-10-27 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70413715",
+      "HOLDER_STATEE": null
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000036",
+        "asset_class": "Equity"
+      },
+      "holder_name": "华夏基金管理有限公司-社保基金四二二组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 9,
+      "shares": 8504780.0,
+      "free_float_ratio": 0.00606193426689,
+      "update_date": "2026-10-27",
+      "revision": "2026-10-27:8504780:5b090efdcf84",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000000.SZ%22%29%28SECUCODE%3C%3D%22000099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "5b090efdcf84013339a0e7005b490b98b62fedf6eadaf6396bee525333888245",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-27T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000060.SZ",
+      "SECURITY_CODE": "000060",
+      "HOLDER_RANK": 2,
+      "HOLDER_NAME": "全国社保基金四一三组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 38400000,
+      "FREE_HOLDNUM_RATIO": 0.864650414425,
+      "NOTICE_DATE": "2026-10-28 00:00:00",
+      "UPDATE_DATE": "2026-10-28 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70010413",
+      "HOLDER_STATEE": "加仓"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000060",
+        "asset_class": "Equity"
+      },
+      "holder_name": "全国社保基金四一三组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 2,
+      "shares": 38400000.0,
+      "free_float_ratio": 0.00864650414425,
+      "update_date": "2026-10-28",
+      "revision": "2026-10-28:38400000:5b090efdcf84",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000000.SZ%22%29%28SECUCODE%3C%3D%22000099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "5b090efdcf84013339a0e7005b490b98b62fedf6eadaf6396bee525333888245",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-28T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "002044.SZ",
+      "SECURITY_CODE": "002044",
+      "HOLDER_RANK": 5,
+      "HOLDER_NAME": "基本养老保险基金一二零五组合",
+      "HOLDER_TYPE": "基本养老基金",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 118376171,
+      "FREE_HOLDNUM_RATIO": 3.055477953206,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70413074",
+      "HOLDER_STATEE": "加仓"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "002044",
+        "asset_class": "Equity"
+      },
+      "holder_name": "基本养老保险基金一二零五组合",
+      "holder_type": "basic_pension",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 5,
+      "shares": 118376171.0,
+      "free_float_ratio": 0.03055477953206,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:118376171:95a82eeda63c",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22002000.SZ%22%29%28SECUCODE%3C%3D%22002099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "95a82eeda63c4f7cefa32039afdb7a993579b3d8f24305cce1589654016b7537",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "688789.SH",
+      "SECURITY_CODE": "688789",
+      "HOLDER_RANK": 8,
+      "HOLDER_NAME": "全国社保基金六零四组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 6230225,
+      "FREE_HOLDNUM_RATIO": 3.456318403681,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70010604",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shanghai",
+        "code": "688789",
+        "asset_class": "Equity"
+      },
+      "holder_name": "全国社保基金六零四组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 8,
+      "shares": 6230225.0,
+      "free_float_ratio": 0.03456318403681,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:6230225:1005a2be665b",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22688700.SH%22%29%28SECUCODE%3C%3D%22688799.SH%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "1005a2be665b55cf2556229f64fec85b733d79083329389599254ed0162daacf",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "600153.SH",
+      "SECURITY_CODE": "600153",
+      "HOLDER_RANK": 2,
+      "HOLDER_NAME": "基本养老保险基金一零零三组合",
+      "HOLDER_TYPE": "基本养老基金",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 57522042,
+      "FREE_HOLDNUM_RATIO": 1.983834358062,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70412807",
+      "HOLDER_STATEE": null
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shanghai",
+        "code": "600153",
+        "asset_class": "Equity"
+      },
+      "holder_name": "基本养老保险基金一零零三组合",
+      "holder_type": "basic_pension",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 2,
+      "shares": 57522042.0,
+      "free_float_ratio": 0.019838343580619998,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:57522042:8dd344564017",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22600100.SH%22%29%28SECUCODE%3C%3D%22600199.SH%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "8dd3445640176457d96e420bc19b863fdd44786cb4737093ea29d2c3f9de4538",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "601319.SH",
+      "SECURITY_CODE": "601319",
+      "HOLDER_RANK": 8,
+      "HOLDER_NAME": "基本养老保险基金一九零八组合",
+      "HOLDER_TYPE": "基本养老基金",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 53722400,
+      "FREE_HOLDNUM_RATIO": 0.121477956403,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70422178",
+      "HOLDER_STATEE": "加仓"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shanghai",
+        "code": "601319",
+        "asset_class": "Equity"
+      },
+      "holder_name": "基本养老保险基金一九零八组合",
+      "holder_type": "basic_pension",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 8,
+      "shares": 53722400.0,
+      "free_float_ratio": 0.00121477956403,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:53722400:cef9dedf3b5d",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22601300.SH%22%29%28SECUCODE%3C%3D%22601399.SH%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "cef9dedf3b5d66c00da3067b2f204bd64a99451691fce298b44a13ce46f93150",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "688051.SH",
+      "SECURITY_CODE": "688051",
+      "HOLDER_RANK": 10,
+      "HOLDER_NAME": "基本养老保险基金八零五组合",
+      "HOLDER_TYPE": "基本养老基金",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 405123,
+      "FREE_HOLDNUM_RATIO": 0.523861432229,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70412941",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shanghai",
+        "code": "688051",
+        "asset_class": "Equity"
+      },
+      "holder_name": "基本养老保险基金八零五组合",
+      "holder_type": "basic_pension",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 10,
+      "shares": 405123.0,
+      "free_float_ratio": 0.005238614322289999,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:405123:e906303bc8cc",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22688000.SH%22%29%28SECUCODE%3C%3D%22688099.SH%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "e906303bc8ccae82970a3ab148d8945ba5702862facf1ffc1c0b50ee4485261a",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "600820.SH",
+      "SECURITY_CODE": "600820",
+      "HOLDER_RANK": 6,
+      "HOLDER_NAME": "全国社保基金四一三组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 38880000,
+      "FREE_HOLDNUM_RATIO": 1.236603425519,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70010413",
+      "HOLDER_STATEE": "加仓"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shanghai",
+        "code": "600820",
+        "asset_class": "Equity"
+      },
+      "holder_name": "全国社保基金四一三组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 6,
+      "shares": 38880000.0,
+      "free_float_ratio": 0.012366034255189999,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:38880000:2f31a7519958",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22600800.SH%22%29%28SECUCODE%3C%3D%22600899.SH%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "2f31a7519958b3d9703282eedb860a6f6bc5c44ba27ba0dbdaa2b7519e314ef6",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "601058.SH",
+      "SECURITY_CODE": "601058",
+      "HOLDER_RANK": 4,
+      "HOLDER_NAME": "全国社保基金一一三组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 93422400,
+      "FREE_HOLDNUM_RATIO": 2.841227232786,
+      "NOTICE_DATE": "2026-10-31 00:00:00",
+      "UPDATE_DATE": "2026-10-31 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70010113",
+      "HOLDER_STATEE": "加仓"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shanghai",
+        "code": "601058",
+        "asset_class": "Equity"
+      },
+      "holder_name": "全国社保基金一一三组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 4,
+      "shares": 93422400.0,
+      "free_float_ratio": 0.028412272327860002,
+      "update_date": "2026-10-31",
+      "revision": "2026-10-31:93422400:7c2e90e4e031",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22601000.SH%22%29%28SECUCODE%3C%3D%22601099.SH%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "7c2e90e4e0314b46dee511b86a71f978a6b0e1edfdaf5bc92c34299ddcf4b2cc",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-31T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000066.SZ",
+      "SECURITY_CODE": "000066",
+      "HOLDER_RANK": 4,
+      "HOLDER_NAME": "基本养老保险基金二零零四组合",
+      "HOLDER_TYPE": "基本养老基金",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 16382488,
+      "FREE_HOLDNUM_RATIO": 0.507891233008,
+      "NOTICE_DATE": "2026-10-29 00:00:00",
+      "UPDATE_DATE": "2026-10-29 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70424079",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000066",
+        "asset_class": "Equity"
+      },
+      "holder_name": "基本养老保险基金二零零四组合",
+      "holder_type": "basic_pension",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 4,
+      "shares": 16382488.0,
+      "free_float_ratio": 0.0050789123300799995,
+      "update_date": "2026-10-29",
+      "revision": "2026-10-29:16382488:5b090efdcf84",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000000.SZ%22%29%28SECUCODE%3C%3D%22000099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "5b090efdcf84013339a0e7005b490b98b62fedf6eadaf6396bee525333888245",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-29T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000506.SZ",
+      "SECURITY_CODE": "000506",
+      "HOLDER_RANK": 10,
+      "HOLDER_NAME": "国泰佳泰价值平衡股票型养老金产品-中国建设银行股份有限公司",
+      "HOLDER_TYPE": "其它",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 5345200,
+      "FREE_HOLDNUM_RATIO": 0.575552916524,
+      "NOTICE_DATE": "2026-10-27 00:00:00",
+      "UPDATE_DATE": "2026-10-27 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "02A004",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000506",
+        "asset_class": "Equity"
+      },
+      "holder_name": "国泰佳泰价值平衡股票型养老金产品-中国建设银行股份有限公司",
+      "holder_type": "pension_product",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 10,
+      "shares": 5345200.0,
+      "free_float_ratio": 0.00575552916524,
+      "update_date": "2026-10-27",
+      "revision": "2026-10-27:5345200:7df948b0745e",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000500.SZ%22%29%28SECUCODE%3C%3D%22000599.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "7df948b0745e2d8a061e212dc4c9743720cc1678455d3c325e5aa152f87b6d7a",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-27T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000683.SZ",
+      "SECURITY_CODE": "000683",
+      "HOLDER_RANK": 7,
+      "HOLDER_NAME": "国泰多策略绝对收益股票型养老金产品-招商银行股份有限公司",
+      "HOLDER_TYPE": "其它",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 28022062,
+      "FREE_HOLDNUM_RATIO": 0.839344314455,
+      "NOTICE_DATE": "2026-10-29 00:00:00",
+      "UPDATE_DATE": "2026-10-29 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "02A002",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000683",
+        "asset_class": "Equity"
+      },
+      "holder_name": "国泰多策略绝对收益股票型养老金产品-招商银行股份有限公司",
+      "holder_type": "pension_product",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 7,
+      "shares": 28022062.0,
+      "free_float_ratio": 0.008393443144550001,
+      "update_date": "2026-10-29",
+      "revision": "2026-10-29:28022062:8e7ec273c17c",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000600.SZ%22%29%28SECUCODE%3C%3D%22000699.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "8e7ec273c17c9dda610e484eff2b7ca3933793ca94f487fa11fe5033c28c0f79",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-29T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000887.SZ",
+      "SECURITY_CODE": "000887",
+      "HOLDER_RANK": 4,
+      "HOLDER_NAME": "华泰优逸混合型养老金产品-中国工商银行股份有限公司",
+      "HOLDER_TYPE": "其它",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 7803422,
+      "FREE_HOLDNUM_RATIO": 0.593700281527,
+      "NOTICE_DATE": "2026-10-30 00:00:00",
+      "UPDATE_DATE": "2026-10-30 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "HTB001",
+      "HOLDER_STATEE": "加仓"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000887",
+        "asset_class": "Equity"
+      },
+      "holder_name": "华泰优逸混合型养老金产品-中国工商银行股份有限公司",
+      "holder_type": "pension_product",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 4,
+      "shares": 7803422.0,
+      "free_float_ratio": 0.00593700281527,
+      "update_date": "2026-10-30",
+      "revision": "2026-10-30:7803422:e5f4601c4401",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000800.SZ%22%29%28SECUCODE%3C%3D%22000899.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "e5f4601c4401c9cf26d602f584a9f10c719e6c976e75747ffdc3f553bc2a3b3f",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-30T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "000902.SZ",
+      "SECURITY_CODE": "000902",
+      "HOLDER_RANK": 2,
+      "HOLDER_NAME": "全国社保基金一零二组合",
+      "HOLDER_TYPE": "全国社保基金",
+      "HOLDER_NEWTYPE": "社保",
+      "HOLD_NUM": 40558678,
+      "FREE_HOLDNUM_RATIO": 3.549406810993,
+      "NOTICE_DATE": "2026-10-27 00:00:00",
+      "UPDATE_DATE": "2026-10-27 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "70010102",
+      "HOLDER_STATEE": null
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "000902",
+        "asset_class": "Equity"
+      },
+      "holder_name": "全国社保基金一零二组合",
+      "holder_type": "social",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 2,
+      "shares": 40558678.0,
+      "free_float_ratio": 0.03549406810993,
+      "update_date": "2026-10-27",
+      "revision": "2026-10-27:40558678:307e22db0997",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22000900.SZ%22%29%28SECUCODE%3C%3D%22000999.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "307e22db099788b3136fe186480d89b7c7297814e9cb55a87b7545df8d468d73",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-27T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "002026.SZ",
+      "SECURITY_CODE": "002026",
+      "HOLDER_RANK": 7,
+      "HOLDER_NAME": "华夏基金华兴2号股票型养老金产品-中国建设银行股份有限公司",
+      "HOLDER_TYPE": "其它",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 1549696,
+      "FREE_HOLDNUM_RATIO": 0.351808719882,
+      "NOTICE_DATE": "2026-10-27 00:00:00",
+      "UPDATE_DATE": "2026-10-27 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "00A010",
+      "HOLDER_STATEE": "减仓"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "002026",
+        "asset_class": "Equity"
+      },
+      "holder_name": "华夏基金华兴2号股票型养老金产品-中国建设银行股份有限公司",
+      "holder_type": "pension_product",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 7,
+      "shares": 1549696.0,
+      "free_float_ratio": 0.00351808719882,
+      "update_date": "2026-10-27",
+      "revision": "2026-10-27:1549696:95a82eeda63c",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22002000.SZ%22%29%28SECUCODE%3C%3D%22002099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "95a82eeda63c4f7cefa32039afdb7a993579b3d8f24305cce1589654016b7537",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-27T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "002092.SZ",
+      "SECURITY_CODE": "002092",
+      "HOLDER_RANK": 10,
+      "HOLDER_NAME": "国泰佳泰价值平衡股票型养老金产品-中国建设银行股份有限公司",
+      "HOLDER_TYPE": "其它",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 10000000,
+      "FREE_HOLDNUM_RATIO": 0.388253334487,
+      "NOTICE_DATE": "2026-10-28 00:00:00",
+      "UPDATE_DATE": "2026-10-28 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "02A004",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "002092",
+        "asset_class": "Equity"
+      },
+      "holder_name": "国泰佳泰价值平衡股票型养老金产品-中国建设银行股份有限公司",
+      "holder_type": "pension_product",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 10,
+      "shares": 10000000.0,
+      "free_float_ratio": 0.00388253334487,
+      "update_date": "2026-10-28",
+      "revision": "2026-10-28:10000000:95a82eeda63c",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22002000.SZ%22%29%28SECUCODE%3C%3D%22002099.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "95a82eeda63c4f7cefa32039afdb7a993579b3d8f24305cce1589654016b7537",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-28T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  },
+  {
+    "raw": {
+      "SECUCODE": "002150.SZ",
+      "SECURITY_CODE": "002150",
+      "HOLDER_RANK": 9,
+      "HOLDER_NAME": "国泰佳泰价值平衡股票型养老金产品-中国建设银行股份有限公司",
+      "HOLDER_TYPE": "其它",
+      "HOLDER_NEWTYPE": "其他",
+      "HOLD_NUM": 4000000,
+      "FREE_HOLDNUM_RATIO": 1.115746115731,
+      "NOTICE_DATE": "2026-10-23 00:00:00",
+      "UPDATE_DATE": "2026-10-23 00:00:00",
+      "SHARES_TYPE": "A股",
+      "END_DATE": "2026-09-30 00:00:00",
+      "HOLDER_CODE": "02A004",
+      "HOLDER_STATEE": "新进"
+    },
+    "provider": {
+      "report_date": "2026-09-30",
+      "instrument": {
+        "exchange": "Shenzhen",
+        "code": "002150",
+        "asset_class": "Equity"
+      },
+      "holder_name": "国泰佳泰价值平衡股票型养老金产品-中国建设银行股份有限公司",
+      "holder_type": "pension_product",
+      "holder_type_rule_version": "holder-type-v1",
+      "rank": 9,
+      "shares": 4000000.0,
+      "free_float_ratio": 0.01115746115731,
+      "update_date": "2026-10-23",
+      "revision": "2026-10-23:4000000:d4983939a71e",
+      "source_url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_F10_EH_FREEHOLDERS&columns=SECUCODE%2CHOLDER_RANK%2CHOLDER_NAME%2CHOLDER_TYPE%2CHOLD_NUM%2CFREE_HOLDNUM_RATIO%2CNOTICE_DATE%2CUPDATE_DATE&filter=%28END_DATE%3D%272026-09-30%27%29%28SECUCODE%3E%3D%22002100.SZ%22%29%28SECUCODE%3C%3D%22002199.SZ%22%29&pageNumber=1&pageSize=2500&sortColumns=SECUCODE&sortTypes=1&source=HSF10&client=PC",
+      "raw_sha256": "d4983939a71e7fa389e0f826257465ca42c78d75fcaf15fde13ec39935509e97",
+      "evidence": {
+        "provider": "Eastmoney",
+        "source_at": "2026-10-23T00:00:00+08:00",
+        "observed_at": "2026-12-07T06:25:08+00:00",
+        "batch_id": "Eastmoney:institutional-holdings:2026-09-30:2026-12-07T06:25:08+00:00"
+      }
+    }
+  }
+]

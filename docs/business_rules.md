@@ -1504,7 +1504,9 @@ matches `HOLDER_TYPE="全国社保基金"` or a holder name containing `社保`;
 `basic_pension` requires `HOLDER_TYPE="基本养老基金"`; `pension_product` requires
 a holder name containing `养老金产品` (observed source types `其它`,
 `其他理财产品`, `企业年金`). Holder names are retained verbatim and are never
-merged or fuzzy-normalized. The PIT identity is
+merged or fuzzy-normalized. Every record carries
+`holder_type_rule_version=holder-type-v1`; changing the classification rule
+requires a new version, never a silent reclassification. The PIT identity is
 `(instrument, report_date, rank, holder_name)`; `HOLDER_CODE` is null for individual
 holders and `MXID` is not a row identity, so neither may replace `rank`.
 

@@ -33,6 +33,7 @@
   "instrument": {"exchange": "Shenzhen", "code": "000700", "asset_class": "Equity"},
   "holder_name": "全国社保基金一零四组合",
   "holder_type": "social",
+  "holder_type_rule_version": "holder-type-v1",
   "rank": 2,
   "shares": 15550500.0,
   "free_float_ratio": 0.01693925852043,
@@ -65,6 +66,8 @@
 - `pension_product`：名称含 `养老金产品`；来源类型可能是 `其它`、`其他理财产品`、
   `企业年金`。
 - `holder_name` 保留原文，不合并同名账户。
+- 记录携带 `holder_type_rule_version`（当前 `holder-type-v1`）；分类规则变更必须升版本，
+  不得静默改分类。
 
 ## 分页与完整性
 
