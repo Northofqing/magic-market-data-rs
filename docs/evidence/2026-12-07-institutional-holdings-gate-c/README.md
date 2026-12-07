@@ -1,7 +1,8 @@
 # InstitutionalHoldings Gate C evidence (2026-12-07)
 
 Status: provider-level Gate C and gRPC pagination/error probes passed. Gate D
-(bundle rebuild, deployment, Mac re-pin) is pending.
+deployed on 2026-12-07 (`2fc1838`, bundle `2026-12-07.1`); Mac re-pin/adapter
+and the 20-quarter backfill manifest remain.
 
 ## Snapshot
 

@@ -446,6 +446,18 @@ Client bundle `2026-12-07.1` 已交付到
 回滚：`stop.ps1` → `bin` 与 `bin.backup-3e527b3e` 互换 → `start.ps1`。
 20 期回填 hash 清单仍在单独批次执行，不改变本次身份。
 
+同一日热修（2026-12-07 16:25 +08:00）：20 期回填发现 2021Q4 全市场 count 含
+旧三板 `400xxx.NQ` / `420xxx.NQ` 1,962 行，sentinel 原公式 `full - B` 会误判。
+改为 `full - B - NQ`，上线 `d1b18a3ac7d373fa6dbbafb8abbec6c336e3af4a`：
+`0.2.0` / `d1b18a3ac7d373fa6dbbafb8abbec6c336e3af4a` /
+`71ec8e2424a270131fac7fa567457ca8332becc57a42be1bbd81f855ba0b9924` /
+`2944a8dd169f2b14d0ccfa618efd407798765b35c04effe5259b2cb12417b70a`；PID 20476；
+备份 `bin.backup-cffad86a`。live 2021Q4 返回 810 行（500/false + 310/true），
+2026Q3 回归 1,074 行（500/500/74）不变。bundle `2026-12-07.2` 已交付
+`client-bundle/windows-grpc-production-d1b18a3-20261207.2/public/`，取代
+`2026-12-07.1`；回滚先换 `bin.backup-cffad86a`（2fc1838），再换
+`bin.backup-3e527b3e`（8c8201a）。
+
 运行时 stderr 日志统一携带 UTC RFC3339 时间戳。`GetHealth` 还返回源码 revision、协议
 descriptor 与当前二进制 SHA-256；`GetHealth` 和
 `GetListenerStatus` 通过向后兼容的追加字段提供无高基数标签的聚合 query、并发、Agent、
