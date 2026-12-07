@@ -237,5 +237,5 @@ B 股（200/201/900）不计入；2026Q3 B 股段实测 200=390 行、900=420 �
 - 2026-12-07 Mac 复核后补：记录新增 `holder_type_rule_version=holder-type-v1`；Gate C 附件落在 `docs/evidence/2026-12-07-institutional-holdings-gate-c/`（1,074 条快照 hash、20 行对照、154→175 清单、错误探针）。
 - 2026-12-07 Gate C provider 证据：5 次 live/serial 运行均为 `records=1074`、`Social=746`、`BasicPension=190`、`PensionProduct=138`、`complete=true`；1,074 条逐条对照原始分区快照 `missing=0`、`field mismatches=0`；`2026-12-31` 返回 typed `report_not_published`。
 - 2026-12-07 Gate C gRPC 端到端：本地 server（Gate B + `4cbb94f` 启动修复）在 `10.211.55.3:50071` 返回 page1 500/false、page2 500/false、page3 74/true，三页 1,074 条 distinct；`report_date=2026-12-31` 的日志为 `stage=report_not_published`。
-- 2026-12-07 Gate D：`2fc1838` 已上线（identity 见 README 部署记录）；bundle `2026-12-07.1`（RPC 68）已交付；blocking deadline 提到 900 s。剩余：Mac 重钉/单数 schema 适配、20 期回填 hash 清单。
+- 2026-12-07 Gate D：`d1b18a3` 已上线（NQ sentinel 热修；identity 见 README 部署记录）；bundle `2026-12-07.2`（RPC 68）已交付；blocking deadline 提到 900 s；20 期回填 20/20 完成（20,671 行）。剩余：Mac 重钉/单数 schema 适配。
 - 未提交文件：本设计文档（新增，未 commit）；无 proto/provider/测试改动。

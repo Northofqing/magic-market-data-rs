@@ -53,10 +53,14 @@ See `error-probes.md`: `2026-12-31` → `FAILED_PRECONDITION` with server
 `stage=report_not_published`; `limit=1001` and empty `holder_types` →
 `INVALID_ARGUMENT`.
 
-## Not yet delivered
+## 20-quarter backfill
 
-- 20-quarter backfill count/row/hash manifest (2021Q4..2026Q3). The provider
-  already supports each quarter; this is a batch run, not a code change.
-- Gate D: new client bundle with op 68, `market_data_rpc_count=68`, new
-  contract/binary hashes; Mac-reachable endpoint; Mac singular-schema adapter
-  and re-pin.
+Completed 20/20 periods (2021Q4..2026Q3), 20,671 institutional rows. The
+manifest, rendered table and per-period hashes are in `backfill/`; JSONL captures
+are delivered on the Mac share. The run found and fixed the legacy NQ 400/420
+sentinel gap (deployed as `d1b18a3`).
+
+## Delivered
+
+- Gate D deployed (`d1b18a3`, bundle `2026-12-07.2`); Mac re-pin/adapter and a
+  >=300 s first-call deadline remain Mac-side actions.
