@@ -1496,8 +1496,10 @@ truncation is forbidden: a longer list is a failure, never a shortened field.
 only rows whose source `HOLDER_RANK` is 1..=10. A-share means SH 600/601/603/605,
 STAR 688/689, SZ 000/001/002/003, ChiNext 300/301/302 and BJ 920; B shares
 (200/201/900) are excluded because the source's `SHARES_TYPE="A股"` filter leaks
-them. A report period with no disclosed rows returns typed `report_not_published`,
-never a successful empty array.
+them. Legacy NEEQ `400xxx` A-share and `420xxx` B-share rows also appear in older
+periods; they are excluded from the A-share sentinel and from results. A report
+period with no disclosed rows returns typed `report_not_published`, never a
+successful empty array.
 
 `holder_type` is a server-side classification rule, not a source enum: `social`
 matches `HOLDER_TYPE="全国社保基金"` or a holder name containing `社保`;

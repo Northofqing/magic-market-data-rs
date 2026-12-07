@@ -71,6 +71,12 @@ The provider's 1 request/second pacing was in effect for every run.
 - gRPC end-to-end pagination and deployment are still Gate C/D work; the
   cursor and page-bound logic has unit coverage.
 
+Older periods also carry legacy NEEQ rows (`400xxx.NQ` A-share, `420xxx.NQ`
+B-share). They are not Shanghai/Shenzhen A shares; the sentinel subtracts their
+counts alongside B shares. Measured 2021Q4: full 47,775 − B 952 − NQ 1,962 =
+44,861 A-share rows, matching the range sum; the fixed scan returns 810
+institutional rows.
+
 The classification rule is versioned as `holder-type-v1` and every record
 carries that value; a rule change must use a new version and a new batch.
 

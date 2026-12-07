@@ -1,6 +1,6 @@
 # InstitutionalHoldings（op 68）合同
 
-状态：Gate B 与 Gate C（provider 逐条对照 + gRPC 分页/错误探针）已通过；Gate D 部署待执行。仅 A 股季度末前十大流通股东快照。
+状态：Gate B/C 已通过；Gate D 已于 2026-12-07 部署（`2fc1838`，bundle `2026-12-07.1`）。Mac 侧重钉/单数 schema 适配待完成。仅 A 股季度末前十大流通股东快照。
 
 ## RPC 与 schema
 
@@ -76,7 +76,7 @@
 - cursor 绑定 `report_date + holder_types + batch_id`；快照变化时返回 `invalid_cursor`，
   调用方从第一页重取。
 - 快照完整性：每个 100 代码区间单页 `count == rows <= 2500`，A 股区间行数之和等于
-  全市场 count 减 B 股区间 count；任何短页、sentinel 不符或同键冲突整单失败。
+  全市场 count 减 B 股区间 count 再减旧三板 `400/420` count；任何短页、sentinel 不符或同键冲突整单失败。
 - 快照缓存 1 小时；过期后重新取源。同一批次的 cursor 仍绑定原 batch_id，源发生修订时
   旧 cursor 返回 `invalid_cursor`，客户端从第一页重取。
 

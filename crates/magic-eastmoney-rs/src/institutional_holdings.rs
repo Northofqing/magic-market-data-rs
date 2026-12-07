@@ -57,18 +57,18 @@ fn fetch_snapshot(
         )));
     }
 
-    let mut b_count = 0_u32;
-    for (lower, upper) in b_share_ranges() {
+    let mut excluded_count = 0_u32;
+    for (lower, upper) in b_share_ranges().into_iter().chain(nq_ranges()) {
         let filter = range_filter(report_date, &lower, &upper);
-        b_count = b_count
+        excluded_count = excluded_count
             .checked_add(fetch_count(client, report_date, &filter)?)
             .ok_or_else(|| {
-                EastmoneyError::Protocol("institutional B-share count overflow".into())
+                EastmoneyError::Protocol("institutional excluded count overflow".into())
             })?;
     }
-    let expected_a = full_count.checked_sub(b_count).ok_or_else(|| {
+    let expected_a = full_count.checked_sub(excluded_count).ok_or_else(|| {
         EastmoneyError::Protocol(format!(
-            "institutional B-share count {b_count} exceeds full count {full_count}"
+            "institutional excluded count {excluded_count} exceeds full count {full_count}"
         ))
     })?;
 
@@ -92,7 +92,7 @@ fn fetch_snapshot(
             })?;
     if observed_a != expected_a {
         return Err(EastmoneyError::Protocol(format!(
-            "institutional A-share coverage mismatch: ranges returned {observed_a}, sentinel expects {expected_a} (full {full_count} minus B {b_count})"
+            "institutional A-share coverage mismatch: ranges returned {observed_a}, sentinel expects {expected_a} (full {full_count} minus B/NQ {excluded_count})"
         )));
     }
 
@@ -436,6 +436,16 @@ fn b_share_ranges() -> Vec<(String, String)> {
     out
 }
 
+/// Legacy NEEQ codes that share the top-ten-holder report but are not
+/// Shanghai/Shenzhen A shares. Older periods (measured 2021Q4) carry 400xxx
+/// A-share and 420xxx B-share rows; exclude both from the A-share sentinel.
+fn nq_ranges() -> Vec<(String, String)> {
+    let mut out = Vec::with_capacity(20);
+    push_blocks(&mut out, 400_000, 10, "NQ");
+    push_blocks(&mut out, 420_000, 10, "NQ");
+    out
+}
+
 fn observed_at() -> Result<String, EastmoneyError> {
     let millis = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -490,6 +500,10 @@ mod tests {
         assert_eq!(b.len(), 30);
         assert_eq!(b[0].0, "200000.SZ");
         assert_eq!(b.last().expect("last range").0, "900900.SH");
+        let nq = nq_ranges();
+        assert_eq!(nq.len(), 20);
+        assert_eq!(nq[0].0, "400000.NQ");
+        assert_eq!(nq.last().expect("last range").0, "420900.NQ");
     }
 
     #[test]
