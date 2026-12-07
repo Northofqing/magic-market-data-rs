@@ -94,7 +94,7 @@ $serverArgs = @(
     "--unary-concurrency", "16",
     "--blocking-concurrency", "8",
     "--provider-timeout-ms", "60000",
-    "--blocking-deadline-ms", "180000",
+    "--blocking-deadline-ms", "900000",
     "--max-subscribers", "16",
     "--subscriber-queue-capacity", "128",
     "--replay-max-events", "1000",
