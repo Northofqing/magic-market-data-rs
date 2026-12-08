@@ -501,6 +501,8 @@ mod tests {
         assert_eq!(nq.len(), 10);
         assert_eq!(nq[0].0, "400000.NQ");
         assert_eq!(nq.last().expect("last range").0, "420800.NQ");
+        // 80 A + 15 B + 10 NQ + one full-market sentinel.
+        assert_eq!(ranges.len() + b.len() + nq.len() + 1, 106);
     }
 
     #[test]

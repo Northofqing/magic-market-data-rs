@@ -26,7 +26,8 @@ Result (post-fix run):
 - Sentinel: full-market count minus B-share counts equals the sum of A-share range rows;
   a mismatch fails the snapshot instead of returning a short page.
 
-The probe makes 211 requests (160 A + 30 B + 20 legacy NQ + 1 full-market sentinel) through the
+The deployed `d1b18a3` probe makes 211 requests (160 A + 30 B + 20 legacy NQ
++ 1 full-market sentinel) through the
 provider's fixed 1 request/second pacing.
 
 ## Boundaries
@@ -79,6 +80,22 @@ institutional rows.
 
 The classification rule is versioned as `holder-type-v1` and every record
 carries that value; a rule change must use a new version and a new batch.
+
+## Snapshot request optimization (repository, not yet deployed)
+
+The current repository pushes `(HOLDER_RANK<=10)` into every source query and
+uses 200-code range blocks, where the rank filter guarantees at most 2,000 rows
+per page (under `pageSize=2500`). Requests fall from 211 to 106 (80 A + 15 B +
+10 NQ + 1 sentinel). Measured 2026Q3: 210 s -> 107 s; 2021Q4: 211 s -> 106 s,
+with identical shares, ratios, notice dates, holder types and ranks. The parser
+also consumes each page directly into the deduped map instead of retaining all
+55k raw rows, so peak memory is one page plus the output records. The composition
+cache now stores `Arc<InstitutionalSnapshot>`, releases the cache mutex before the
+cold source fetch, and prunes expired entries (`ff81a39`); page reads no longer
+clone 1,074 records and a two-minute fetch no longer blocks other requests. A
+local three-page gRPC probe against the optimized tree still returns
+500/false, 500/false, 74/true and 1,074 distinct records. These changes are
+committed but the live server is still `d1b18a3` until the next release.
 
 ## Gate C gRPC end-to-end
 
