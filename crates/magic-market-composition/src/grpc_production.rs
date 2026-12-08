@@ -2033,7 +2033,6 @@ struct InstitutionalHoldingsQuery {
     limit: Option<PositiveU32>,
 }
 
-#[derive(Clone)]
 struct InstitutionalSnapshot {
     cached_at: Instant,
     batch_id: String,
@@ -2046,7 +2045,7 @@ const INSTITUTIONAL_HOLDINGS_CACHE_TTL: Duration = Duration::from_secs(3_600);
 
 fn execute_institutional_holdings(
     client: &EastmoneyClient,
-    cache: &Arc<Mutex<HashMap<String, InstitutionalSnapshot>>>,
+    cache: &Arc<Mutex<HashMap<String, Arc<InstitutionalSnapshot>>>>,
     command: QueryCommand,
     maximum_payload_bytes: usize,
 ) -> Result<QueryResult, ServiceError> {
@@ -2065,13 +2064,15 @@ fn execute_institutional_holdings(
         let mut guard = cache.lock().map_err(|_| {
             ServiceError::Internal("institutional holdings cache lock poisoned".into())
         })?;
-        let cached = guard
-            .get(&cache_key)
-            .filter(|snapshot| snapshot.cached_at.elapsed() < INSTITUTIONAL_HOLDINGS_CACHE_TTL)
-            .cloned();
-        if let Some(snapshot) = cached {
-            snapshot
-        } else {
+        guard.retain(|_, snapshot| snapshot.cached_at.elapsed() < INSTITUTIONAL_HOLDINGS_CACHE_TTL);
+        guard.get(&cache_key).cloned()
+    };
+    let snapshot = match snapshot {
+        Some(snapshot) => snapshot,
+        None => {
+            // Never hold the cache lock across the source fetch: a cold
+            // snapshot scan takes about two minutes and would otherwise block
+            // every other institutional request and cache lookup.
             let batch = client
                 .institutional_holdings(&core)
                 .map_err(|error| map_eastmoney_error(Operation::InstitutionalHoldings, &error))?;
@@ -2084,15 +2085,28 @@ fn execute_institutional_holdings(
                     )
                 })?
                 .to_owned();
-            let snapshot = InstitutionalSnapshot {
+            let snapshot = Arc::new(InstitutionalSnapshot {
                 cached_at: Instant::now(),
                 batch_id,
                 observed_at: provenance.fetched_at().to_owned(),
                 source_at: provenance.source_at().map(str::to_owned),
                 records: batch.into_records(),
-            };
-            guard.insert(cache_key, snapshot.clone());
-            snapshot
+            });
+            let mut guard = cache.lock().map_err(|_| {
+                ServiceError::Internal("institutional holdings cache lock poisoned".into())
+            })?;
+            guard.retain(|_, existing| {
+                existing.cached_at.elapsed() < INSTITUTIONAL_HOLDINGS_CACHE_TTL
+            });
+            // A concurrent cold request may have populated the cache while
+            // this one was fetching; prefer the freshest existing snapshot.
+            match guard.get(&cache_key) {
+                Some(existing) => Arc::clone(existing),
+                None => {
+                    guard.insert(cache_key, Arc::clone(&snapshot));
+                    snapshot
+                }
+            }
         }
     };
 
@@ -2158,10 +2172,10 @@ fn execute_institutional_holdings(
 
     Ok(QueryResult {
         provider: "Eastmoney".to_owned(),
-        batch_id: snapshot.batch_id,
+        batch_id: snapshot.batch_id.clone(),
         complete,
-        observed_at: snapshot.observed_at,
-        source_at: snapshot.source_at,
+        observed_at: snapshot.observed_at.clone(),
+        source_at: snapshot.source_at.clone(),
         records,
         repository_admitted: true,
         diagnostic_blocker: None,
@@ -3330,7 +3344,7 @@ fn register_eastmoney_client(
     )?;
     if EASTMONEY_INSTITUTIONAL_HOLDINGS_ADMITTED {
         let institutional = client.clone();
-        let cache: Arc<Mutex<HashMap<String, InstitutionalSnapshot>>> =
+        let cache: Arc<Mutex<HashMap<String, Arc<InstitutionalSnapshot>>>> =
             Arc::new(Mutex::new(HashMap::new()));
         registry.register_handler(
             admitted(
