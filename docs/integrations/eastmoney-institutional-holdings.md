@@ -92,9 +92,11 @@ also consumes each page directly into the deduped map instead of retaining all
 55k raw rows, so peak memory is one page plus the output records. The composition
 cache now stores `Arc<InstitutionalSnapshot>`, releases the cache mutex before the
 cold source fetch, and prunes expired entries (`ff81a39`); page reads no longer
-clone 1,074 records and a two-minute fetch no longer blocks other requests. A
-local three-page gRPC probe against the optimized tree still returns
-500/false, 500/false, 74/true and 1,074 distinct records. These changes are
+clone 1,074 records and a two-minute fetch no longer blocks other requests. The
+cache is keyed by report date and the provider always fetches all three holder
+families, so every holder subset shares one cold snapshot (`edc1cf7`). A local
+gRPC probe measured social-only cold 106.2 s (500+246), then all-types page1
+0.7 s and pages2-3 1.5 s with 1,074 distinct records. These changes are
 committed but the live server is still `d1b18a3` until the next release.
 
 ## Gate C gRPC end-to-end
