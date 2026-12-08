@@ -43,7 +43,7 @@ fn fetch_snapshot(
     request: &InstitutionalHoldingsRequest,
 ) -> Result<DataBatch<InstitutionalHolding>, EastmoneyError> {
     let report_date = request.report_date().as_str();
-    let full_filter = format!("(END_DATE='{report_date}')");
+    let full_filter = format!("(END_DATE='{report_date}')(HOLDER_RANK<=10)");
     let mut full_count = fetch_count(client, report_date, &full_filter)?;
     if full_count == 0 {
         // The source has returned a transient empty under fast polling; retry
@@ -75,31 +75,15 @@ fn fetch_snapshot(
     let observed_at = observed_at()?;
     let batch_id = format!("Eastmoney:institutional-holdings:{report_date}:{observed_at}");
 
-    let mut pages = Vec::new();
-    for (lower, upper) in a_share_ranges() {
-        let page = fetch_range(client, report_date, &lower, &upper)?;
-        pages.push((lower, upper, page));
-    }
-
-    let observed_a: u32 =
-        pages
-            .iter()
-            .map(|(_, _, page)| page.count)
-            .try_fold(0_u32, |total, count| {
-                total.checked_add(count).ok_or_else(|| {
-                    EastmoneyError::Protocol("institutional A-share count overflow".into())
-                })
-            })?;
-    if observed_a != expected_a {
-        return Err(EastmoneyError::Protocol(format!(
-            "institutional A-share coverage mismatch: ranges returned {observed_a}, sentinel expects {expected_a} (full {full_count} minus B/NQ {excluded_count})"
-        )));
-    }
-
     let requested = request.holder_types();
     let mut deduped: BTreeMap<(String, u32, String), InstitutionalHolding> = BTreeMap::new();
     let mut latest_source_at: Option<String> = None;
-    for (lower, upper, page) in pages {
+    let mut observed_a = 0_u32;
+    for (lower, upper) in a_share_ranges() {
+        let page = fetch_range(client, report_date, &lower, &upper)?;
+        observed_a = observed_a.checked_add(page.count).ok_or_else(|| {
+            EastmoneyError::Protocol("institutional A-share count overflow".into())
+        })?;
         let source_at = page
             .rows
             .iter()
@@ -139,6 +123,11 @@ fn fetch_snapshot(
             }
             deduped.insert(key, record);
         }
+    }
+    if observed_a != expected_a {
+        return Err(EastmoneyError::Protocol(format!(
+            "institutional A-share coverage mismatch: ranges returned {observed_a}, sentinel expects {expected_a} (full {full_count} minus B/NQ {excluded_count})"
+        )));
     }
 
     let mut records = deduped.into_values().collect::<Vec<_>>();
@@ -406,33 +395,41 @@ fn decode_range(bytes: &[u8]) -> Result<(Vec<Value>, u32), EastmoneyError> {
 }
 
 fn range_filter(report_date: &str, lower: &str, upper: &str) -> String {
-    format!("(END_DATE='{report_date}')(SECUCODE>=\"{lower}\")(SECUCODE<=\"{upper}\")")
+    format!(
+        "(END_DATE='{report_date}')(SECUCODE>=\"{lower}\")(SECUCODE<=\"{upper}\")(HOLDER_RANK<=10)"
+    )
 }
 
-fn push_blocks(out: &mut Vec<(String, String)>, base: u32, blocks: u32, suffix: &str) {
+fn push_blocks_sized(
+    out: &mut Vec<(String, String)>,
+    base: u32,
+    blocks: u32,
+    width: u32,
+    suffix: &str,
+) {
     for index in 0..blocks {
-        let lower = base + index * 100;
+        let lower = base + index * width;
         out.push((
             format!("{lower:06}.{suffix}"),
-            format!("{:06}.{suffix}", lower + 99),
+            format!("{:06}.{suffix}", lower + width - 1),
         ));
     }
 }
 
 fn a_share_ranges() -> Vec<(String, String)> {
-    let mut out = Vec::with_capacity(160);
-    push_blocks(&mut out, 0, 40, "SZ");
-    push_blocks(&mut out, 300_000, 30, "SZ");
-    push_blocks(&mut out, 600_000, 60, "SH");
-    push_blocks(&mut out, 688_000, 20, "SH");
-    push_blocks(&mut out, 920_000, 10, "BJ");
+    let mut out = Vec::with_capacity(80);
+    push_blocks_sized(&mut out, 0, 20, 200, "SZ");
+    push_blocks_sized(&mut out, 300_000, 15, 200, "SZ");
+    push_blocks_sized(&mut out, 600_000, 30, 200, "SH");
+    push_blocks_sized(&mut out, 688_000, 10, 200, "SH");
+    push_blocks_sized(&mut out, 920_000, 5, 200, "BJ");
     out
 }
 
 fn b_share_ranges() -> Vec<(String, String)> {
-    let mut out = Vec::with_capacity(30);
-    push_blocks(&mut out, 200_000, 20, "SZ");
-    push_blocks(&mut out, 900_000, 10, "SH");
+    let mut out = Vec::with_capacity(15);
+    push_blocks_sized(&mut out, 200_000, 10, 200, "SZ");
+    push_blocks_sized(&mut out, 900_000, 5, 200, "SH");
     out
 }
 
@@ -440,9 +437,9 @@ fn b_share_ranges() -> Vec<(String, String)> {
 /// Shanghai/Shenzhen A shares. Older periods (measured 2021Q4) carry 400xxx
 /// A-share and 420xxx B-share rows; exclude both from the A-share sentinel.
 fn nq_ranges() -> Vec<(String, String)> {
-    let mut out = Vec::with_capacity(20);
-    push_blocks(&mut out, 400_000, 10, "NQ");
-    push_blocks(&mut out, 420_000, 10, "NQ");
+    let mut out = Vec::with_capacity(10);
+    push_blocks_sized(&mut out, 400_000, 5, 200, "NQ");
+    push_blocks_sized(&mut out, 420_000, 5, 200, "NQ");
     out
 }
 
@@ -492,18 +489,18 @@ mod tests {
     #[test]
     fn a_share_ranges_cover_the_expected_blocks() {
         let ranges = a_share_ranges();
-        assert_eq!(ranges.len(), 160);
+        assert_eq!(ranges.len(), 80);
         assert_eq!(ranges[0].0, "000000.SZ");
-        assert_eq!(ranges.last().expect("last range").0, "920900.BJ");
+        assert_eq!(ranges.last().expect("last range").0, "920800.BJ");
         assert!(ranges.iter().any(|(lower, _)| lower == "302000.SZ"));
         let b = b_share_ranges();
-        assert_eq!(b.len(), 30);
+        assert_eq!(b.len(), 15);
         assert_eq!(b[0].0, "200000.SZ");
-        assert_eq!(b.last().expect("last range").0, "900900.SH");
+        assert_eq!(b.last().expect("last range").0, "900800.SH");
         let nq = nq_ranges();
-        assert_eq!(nq.len(), 20);
+        assert_eq!(nq.len(), 10);
         assert_eq!(nq[0].0, "400000.NQ");
-        assert_eq!(nq.last().expect("last range").0, "420900.NQ");
+        assert_eq!(nq.last().expect("last range").0, "420800.NQ");
     }
 
     #[test]
