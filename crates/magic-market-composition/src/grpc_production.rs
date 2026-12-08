@@ -2058,7 +2058,10 @@ fn execute_institutional_holdings(
     let core = InstitutionalHoldingsRequest::new(request.report_date, request.holder_types)
         .map_err(|error| invalid(error.to_string()))?;
     let holder_key = institutional_holder_key(core.holder_types());
-    let cache_key = format!("{}|{holder_key}", core.report_date().as_str());
+    // The provider snapshot is complete for all admitted holder types; key the
+    // cache by report date so a social-only request does not force a second
+    // full-market fetch for a later all-types request.
+    let cache_key = core.report_date().as_str().to_owned();
 
     let snapshot = {
         let mut guard = cache.lock().map_err(|_| {
@@ -2073,8 +2076,17 @@ fn execute_institutional_holdings(
             // Never hold the cache lock across the source fetch: a cold
             // snapshot scan takes about two minutes and would otherwise block
             // every other institutional request and cache lookup.
+            let fetch_request = InstitutionalHoldingsRequest::new(
+                core.report_date().clone(),
+                vec![
+                    InstitutionalHolderType::Social,
+                    InstitutionalHolderType::BasicPension,
+                    InstitutionalHolderType::PensionProduct,
+                ],
+            )
+            .map_err(|error| invalid(error.to_string()))?;
             let batch = client
-                .institutional_holdings(&core)
+                .institutional_holdings(&fetch_request)
                 .map_err(|error| map_eastmoney_error(Operation::InstitutionalHoldings, &error))?;
             let provenance = batch.provenance();
             let batch_id = provenance
@@ -2123,10 +2135,16 @@ fn execute_institutional_holdings(
         }
         None => 0,
     };
-    if offset > snapshot.records.len() {
+    let requested = core.holder_types();
+    let filtered = snapshot
+        .records
+        .iter()
+        .filter(|record| requested.contains(&record.holder_type()))
+        .collect::<Vec<_>>();
+    if offset > filtered.len() {
         return Err(invalid("invalid_cursor: offset exceeds the snapshot"));
     }
-    let (end, complete) = institutional_page_bounds(snapshot.records.len(), offset, limit as usize);
+    let (end, complete) = institutional_page_bounds(filtered.len(), offset, limit as usize);
     let next_cursor = if complete {
         None
     } else {
@@ -2139,7 +2157,7 @@ fn execute_institutional_holdings(
     };
 
     let mut records = Vec::with_capacity(end - offset);
-    for record in &snapshot.records[offset..end] {
+    for record in filtered[offset..end].iter().copied() {
         let mut value = serde_json::to_value(record).map_err(|error| {
             ServiceError::Internal(format!(
                 "institutional holding serialization failed: {error}"
