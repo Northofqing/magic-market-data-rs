@@ -252,7 +252,7 @@ impl<T> ReplayLog<T> {
             None => 0,
             Some(cursor) => self.replay_start(cursor)?,
         };
-        Ok(self.entries.iter().skip(start))
+        Ok(self.entries.range(start..))
     }
 
     fn replay_start(&self, cursor: &StreamCursor) -> Result<usize, ReplayError> {
@@ -283,10 +283,8 @@ impl<T> ReplayLog<T> {
                 },
             ));
         }
-        Ok(self
-            .entries
-            .iter()
-            .position(|entry| entry.cursor.sequence() > requested)
-            .unwrap_or(self.entries.len()))
+        // Only consecutive sequences are accepted and eviction removes a prefix.
+        usize::try_from(requested.get() - first_acknowledgeable)
+            .map_err(|_| ReplayError::SequenceOverflow)
     }
 }

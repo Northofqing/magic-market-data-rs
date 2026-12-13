@@ -18,13 +18,14 @@ use tonic::{Request, Response, Status, Streaming};
 use crate::logging::{self, Level};
 
 type EventResult = Result<v1::MarketEventEnvelope, Status>;
+type SharedEvent = Arc<v1::MarketEventEnvelope>;
 type EventStream = Pin<Box<dyn Stream<Item = EventResult> + Send + 'static>>;
 type CommandStream = ReceiverStream<Result<v1::AgentCommand, Status>>;
 
 #[derive(Clone)]
 pub(crate) struct EventHub {
     inner: Arc<Mutex<HubState>>,
-    live: broadcast::Sender<v1::MarketEventEnvelope>,
+    live: broadcast::Sender<SharedEvent>,
     max_subscribers: usize,
     replay_max_events: usize,
     replay_max_bytes: usize,
@@ -43,7 +44,7 @@ struct HubState {
     latest_sequence: u64,
     local_sequence: u64,
     replay_bytes: usize,
-    replay: VecDeque<v1::MarketEventEnvelope>,
+    replay: VecDeque<SharedEvent>,
     agent_session: Option<u64>,
     agent_commands: Option<mpsc::Sender<Result<v1::AgentCommand, Status>>>,
     maximum_watchlist_instruments: u32,
@@ -93,7 +94,7 @@ impl EventFilter {
 }
 
 struct SubscriberStream {
-    inner: BroadcastStream<v1::MarketEventEnvelope>,
+    inner: BroadcastStream<SharedEvent>,
     filter: EventFilter,
     last_cursor: Option<v1::EventCursor>,
     terminated: bool,
@@ -113,7 +114,7 @@ impl Stream for SubscriberStream {
                         continue;
                     }
                     self.last_cursor = event.cursor.clone();
-                    return Poll::Ready(Some(Ok(event)));
+                    return Poll::Ready(Some(Ok(Arc::unwrap_or_clone(event))));
                 }
                 Poll::Ready(Some(Err(BroadcastStreamRecvError::Lagged(skipped)))) => {
                     self.terminated = true;
@@ -397,13 +398,14 @@ impl EventHub {
                 "event sequence must be exactly {expected}"
             )));
         }
-        state.latest_sequence = cursor.sequence;
-        state.events_published_total = state.events_published_total.saturating_add(1);
         state.replay_bytes = state
             .replay_bytes
             .checked_add(encoded_len)
             .ok_or_else(|| Status::resource_exhausted("replay byte accounting overflow"))?;
-        state.replay.push_back(event.clone());
+        state.latest_sequence = sequence;
+        state.events_published_total = state.events_published_total.saturating_add(1);
+        let event = Arc::new(event);
+        state.replay.push_back(Arc::clone(&event));
         while state.replay.len() > self.replay_max_events
             || state.replay_bytes > self.replay_max_bytes
         {
@@ -412,7 +414,8 @@ impl EventHub {
                 state.replay_evictions_total = state.replay_evictions_total.saturating_add(1);
             }
         }
-        drop(state);
+        // Publish before releasing the same lock used by subscribe_from.
+        // A subscriber acknowledging this sequence must not receive it again.
         let _ = self.live.send(event);
         Ok(sequence)
     }
@@ -450,7 +453,6 @@ impl EventHub {
             .local_sequence
             .checked_add(1)
             .ok_or_else(|| Status::resource_exhausted("local event sequence exhausted"))?;
-        state.local_sequence = sequence;
         let cursor = event
             .cursor
             .as_mut()
@@ -459,9 +461,9 @@ impl EventHub {
         cursor.generation = LOCAL_EVENT_GENERATION.to_owned();
         validate_event(&event, self.maximum_payload_bytes, Publisher::Server)?;
         self.check_event_size(event.encoded_len())?;
+        state.local_sequence = sequence;
         state.events_published_total = state.events_published_total.saturating_add(1);
-        drop(state);
-        let _ = self.live.send(event);
+        let _ = self.live.send(Arc::new(event));
         Ok(sequence)
     }
 
@@ -502,13 +504,13 @@ impl EventHub {
         &self,
         after: Option<&v1::EventCursor>,
         filter: &EventFilter,
-    ) -> Result<Vec<v1::MarketEventEnvelope>, Status> {
+    ) -> Result<Vec<SharedEvent>, Status> {
         let state = self.inner.lock().await;
         let generation = state
             .generation
             .as_deref()
             .ok_or_else(|| Status::failed_precondition("no TDX terminal generation is active"))?;
-        let after_sequence = match after {
+        let start = match after {
             Some(cursor) => {
                 if cursor.generation != generation {
                     return Err(Status::failed_precondition(
@@ -520,27 +522,21 @@ impl EventHub {
                         "replay cursor is ahead of the stream",
                     ));
                 }
-                if let Some(first) = state.replay.front().and_then(|event| event.cursor.as_ref()) {
-                    if cursor.sequence.saturating_add(1) < first.sequence {
-                        return Err(Status::out_of_range(
-                            "replay cursor is older than retained data",
-                        ));
-                    }
-                }
-                cursor.sequence
+                // Exact-next insertion and front-only eviction leave a contiguous
+                // suffix. Check the distance before converting it to an index.
+                usize::try_from(state.latest_sequence - cursor.sequence)
+                    .ok()
+                    .and_then(|pending| state.replay.len().checked_sub(pending))
+                    .ok_or_else(|| {
+                        Status::out_of_range("replay cursor is older than retained data")
+                    })?
             }
             None => 0,
         };
         Ok(state
             .replay
-            .iter()
-            .filter(|event| {
-                event
-                    .cursor
-                    .as_ref()
-                    .is_some_and(|cursor| cursor.sequence > after_sequence)
-                    && filter.matches(event)
-            })
+            .range(start..)
+            .filter(|event| filter.matches(event))
             .cloned()
             .collect())
     }
@@ -1008,7 +1004,7 @@ impl v1::market_event_service_server::MarketEventService for EventHub {
         let filter = EventFilter::from_wire(request.filter)?;
         let events = self.replay_after(request.after.as_ref(), &filter).await?;
         Ok(Response::new(Box::pin(tokio_stream::iter(
-            events.into_iter().map(Ok),
+            events.into_iter().map(Arc::unwrap_or_clone).map(Ok),
         ))))
     }
 

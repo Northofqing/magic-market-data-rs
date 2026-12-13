@@ -164,6 +164,23 @@ fn evicting_every_older_entry_preserves_the_sequence_guard() {
 }
 
 #[test]
+fn replay_offsets_are_relative_to_the_retained_window_even_near_sequence_exhaustion() {
+    let generation = stream_generation("550e8400-e29b-41d4-a716-446655440000");
+    let mut log = ReplayLog::new(generation.clone(), ReplayLimits::new(5, 7).unwrap());
+    for sequence in u64::MAX - 18..u64::MAX {
+        log.insert(entry(&generation, sequence, "event", 2))
+            .unwrap();
+    }
+    for after in u64::MAX - 4..u64::MAX {
+        let actual = log
+            .replay_after(Some(&cursor(&generation, after)))
+            .unwrap()
+            .map(|entry| entry.cursor().sequence().get());
+        assert!(actual.eq(after + 1..u64::MAX));
+    }
+}
+
+#[test]
 fn limits_and_encoded_lengths_are_explicit_and_checked() {
     assert!(ReplayLimits::new(0, 1).is_err());
     assert!(ReplayLimits::new(1, 0).is_err());

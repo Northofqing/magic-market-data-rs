@@ -3,6 +3,70 @@ use std::time::Instant;
 use v1::market_event_service_server::MarketEventService;
 
 #[tokio::test]
+async fn failed_publication_does_not_consume_sequence_or_increment_telemetry() {
+    let hub = hub(2, 2);
+    let mut invalid = local_event("bad", "Tdx");
+    invalid.payload = None;
+    assert_eq!(
+        hub.publish_local(invalid).await.unwrap_err().code(),
+        tonic::Code::InvalidArgument
+    );
+    assert_eq!(
+        hub.publish_local(local_event("ok", "Tdx")).await.unwrap(),
+        1
+    );
+    let session = connect(&hub, "generation-a").await;
+    // Force the checked-add failure without allocating an enormous payload.
+    hub.inner.lock().await.replay_bytes = usize::MAX;
+    let error = hub
+        .publish(session, event("generation-a", 1))
+        .await
+        .unwrap_err();
+    assert_eq!(error.code(), tonic::Code::ResourceExhausted);
+    let status = hub.listener_status("atomic".into()).await;
+    assert_eq!(status.events_published_total, 1);
+    assert_eq!(status.latest.unwrap().sequence, 0);
+    assert_eq!(status.replay_event_count, 0);
+}
+
+#[tokio::test]
+async fn replay_snapshot_survives_eviction_and_filters_after_the_cursor() {
+    let hub = hub(2, 3);
+    let session = connect(&hub, "generation-a").await;
+    for seq in 1..=8 {
+        let mut input = event("generation-a", seq);
+        if seq == 7 {
+            input.instrument = "other".into();
+        }
+        hub.publish(session, input).await.unwrap();
+    }
+    let mut query = request(Some(5));
+    query.filter = Some(v1::EventFilter {
+        instruments: vec!["600396.SH".into()],
+        event_kinds: vec!["price_observation".into()],
+    });
+    let mut stream = hub.replay(Request::new(query)).await.unwrap().into_inner();
+    for seq in 9..=11 {
+        hub.publish(session, event("generation-a", seq))
+            .await
+            .unwrap();
+    }
+    for seq in [6, 8] {
+        assert_eq!(
+            stream.next().await.unwrap().unwrap(),
+            event("generation-a", seq)
+        );
+    }
+    assert!(stream.next().await.is_none());
+    let mut empty = hub
+        .replay(Request::new(request(Some(11))))
+        .await
+        .unwrap()
+        .into_inner();
+    assert!(empty.next().await.is_none());
+}
+
+#[tokio::test]
 async fn local_and_agent_publishers_share_structure_but_not_provider_permissions() {
     let hub = hub(2, 4);
     let session = connect(&hub, "generation-a").await;
