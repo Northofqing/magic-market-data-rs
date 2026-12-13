@@ -12,7 +12,7 @@ use magic_market_grpc_contracts::PROTOCOL_VERSION;
 use prost::Message;
 use tokio::sync::{broadcast, mpsc, Mutex};
 use tokio_stream::wrappers::{errors::BroadcastStreamRecvError, BroadcastStream, ReceiverStream};
-use tokio_stream::Stream;
+use tokio_stream::{Stream, StreamExt};
 use tonic::{Request, Response, Status, Streaming};
 
 use crate::logging::{self, Level};
@@ -20,7 +20,7 @@ use crate::logging::{self, Level};
 type EventResult = Result<v1::MarketEventEnvelope, Status>;
 type SharedEvent = Arc<v1::MarketEventEnvelope>;
 type EventStream = Pin<Box<dyn Stream<Item = EventResult> + Send + 'static>>;
-type CommandStream = ReceiverStream<Result<v1::AgentCommand, Status>>;
+type CommandStream = Pin<Box<dyn Stream<Item = Result<v1::AgentCommand, Status>> + Send>>;
 
 #[derive(Clone)]
 pub(crate) struct EventHub {
@@ -59,7 +59,6 @@ struct HubState {
     replay_evictions_total: u64,
 }
 
-#[derive(Clone)]
 struct EventFilter {
     instruments: Vec<String>,
     event_kinds: Vec<String>,
@@ -67,19 +66,16 @@ struct EventFilter {
 
 impl EventFilter {
     fn from_wire(filter: Option<v1::EventFilter>) -> Result<Self, Status> {
-        let filter = filter.unwrap_or_default();
-        if filter
-            .instruments
-            .iter()
-            .any(|value| value.trim().is_empty())
-            || filter
-                .event_kinds
-                .iter()
-                .any(|value| value.trim().is_empty())
-        {
-            return Err(Status::invalid_argument(
-                "event filter values must not be empty",
-            ));
+        let mut filter = filter.unwrap_or_default();
+        // Prepare membership lookups once, before acquiring the hub lock.
+        for values in [&mut filter.instruments, &mut filter.event_kinds] {
+            if values.iter().any(|value| value.trim().is_empty()) {
+                return Err(Status::invalid_argument(
+                    "event filter values must not be empty",
+                ));
+            }
+            values.sort_unstable();
+            values.dedup();
         }
         Ok(Self {
             instruments: filter.instruments,
@@ -88,8 +84,9 @@ impl EventFilter {
     }
 
     fn matches(&self, event: &v1::MarketEventEnvelope) -> bool {
-        (self.instruments.is_empty() || self.instruments.contains(&event.instrument))
-            && (self.event_kinds.is_empty() || self.event_kinds.contains(&event.event_kind))
+        (self.instruments.is_empty() || self.instruments.binary_search(&event.instrument).is_ok())
+            && (self.event_kinds.is_empty()
+                || self.event_kinds.binary_search(&event.event_kind).is_ok())
     }
 }
 
@@ -224,7 +221,20 @@ impl EventHub {
                 ));
             }
         }
-        if state.generation.as_deref() != Some(&hello.terminal_generation) {
+        let resuming = state.generation.as_deref() == Some(&hello.terminal_generation);
+        if resuming
+            && (hello.watchlist_revision != state.applied_watchlist_revision
+                || hello.watchlist_instruments != state.applied_instruments)
+        {
+            return Err(Status::failed_precondition(
+                "changed watchlist requires a new terminal generation",
+            ));
+        }
+        let session = state.next_session;
+        state.next_session = session
+            .checked_add(1)
+            .ok_or_else(|| Status::resource_exhausted("agent session identifier exhausted"))?;
+        if !resuming {
             state.replay_evictions_total = state
                 .replay_evictions_total
                 .saturating_add(usize_to_u64(state.replay.len()));
@@ -233,11 +243,6 @@ impl EventHub {
             state.replay_bytes = 0;
             state.replay.clear();
         }
-        let session = state.next_session;
-        state.next_session = state
-            .next_session
-            .checked_add(1)
-            .ok_or_else(|| Status::resource_exhausted("agent session identifier exhausted"))?;
         state.agent_session = Some(session);
         state.agent_connections_total = state.agent_connections_total.saturating_add(1);
         state.agent_commands = Some(commands);
@@ -622,6 +627,11 @@ fn validate_hello(hello: &v1::AgentHello, maximum_payload_bytes: usize) -> Resul
     if hello.agent_id.trim().is_empty() || hello.terminal_generation.trim().is_empty() {
         return Err(Status::invalid_argument(
             "agent_id and terminal_generation are required",
+        ));
+    }
+    if hello.terminal_generation == LOCAL_EVENT_GENERATION {
+        return Err(Status::invalid_argument(
+            "terminal generation is reserved for server events",
         ));
     }
     let evidence = hello
@@ -1032,6 +1042,15 @@ impl v1::market_event_service_server::MarketEventService for EventHub {
     }
 }
 
+fn agent_ack(generation: &str, accepted_sequence: u64) -> v1::AgentCommand {
+    v1::AgentCommand {
+        body: Some(v1::agent_command::Body::Ack(v1::AgentAck {
+            terminal_generation: generation.to_owned(),
+            accepted_sequence,
+        })),
+    }
+}
+
 #[tonic::async_trait]
 impl v1::tdx_agent_service_server::TdxAgentService for EventHub {
     type OpenStreamStream = CommandStream;
@@ -1057,21 +1076,14 @@ impl v1::tdx_agent_service_server::TdxAgentService for EventHub {
         let (session, accepted_sequence, pending_configuration) =
             self.connect_agent(&hello, commands.clone()).await?;
         let generation = hello.terminal_generation;
-        commands
-            .try_send(Ok(v1::AgentCommand {
-                body: Some(v1::agent_command::Body::Ack(v1::AgentAck {
-                    terminal_generation: generation.clone(),
-                    accepted_sequence,
-                })),
+        // Handshake frames always precede queued commands, even with one
+        // queue slot. No fallible enqueue can strand a registered session.
+        let handshake = std::iter::once(agent_ack(&generation, accepted_sequence))
+            .chain(pending_configuration.map(|configuration| v1::AgentCommand {
+                body: Some(v1::agent_command::Body::ConfigureWatchlist(configuration)),
             }))
-            .map_err(|_| Status::resource_exhausted("agent command queue is unavailable"))?;
-        if let Some(configuration) = pending_configuration {
-            commands
-                .try_send(Ok(v1::AgentCommand {
-                    body: Some(v1::agent_command::Body::ConfigureWatchlist(configuration)),
-                }))
-                .map_err(|_| Status::resource_exhausted("agent command queue is unavailable"))?;
-        }
+            .map(Ok);
+        let stream = tokio_stream::iter(handshake).chain(ReceiverStream::new(receiver));
         let hub = self.clone();
         let agent_heartbeat_timeout = self.agent_heartbeat_timeout;
         tokio::spawn(async move {
@@ -1085,12 +1097,7 @@ impl v1::tdx_agent_service_server::TdxAgentService for EventHub {
                     Some(v1::agent_message::Body::Event(event)) => hub
                         .publish(session, event)
                         .await
-                        .map(|sequence| v1::AgentCommand {
-                            body: Some(v1::agent_command::Body::Ack(v1::AgentAck {
-                                terminal_generation: generation.clone(),
-                                accepted_sequence: sequence,
-                            })),
-                        }),
+                        .map(|sequence| agent_ack(&generation, sequence)),
                     Some(v1::agent_message::Body::Heartbeat(heartbeat)) => hub
                         .heartbeat(
                             session,
@@ -1098,12 +1105,7 @@ impl v1::tdx_agent_service_server::TdxAgentService for EventHub {
                             heartbeat.last_sequence,
                         )
                         .await
-                        .map(|sequence| v1::AgentCommand {
-                            body: Some(v1::agent_command::Body::Ack(v1::AgentAck {
-                                terminal_generation: generation.clone(),
-                                accepted_sequence: sequence,
-                            })),
-                        }),
+                        .map(|sequence| agent_ack(&generation, sequence)),
                     _ => Err(Status::invalid_argument("agent stream message is invalid")),
                 };
                 match outcome {
@@ -1124,7 +1126,7 @@ impl v1::tdx_agent_service_server::TdxAgentService for EventHub {
             }
             hub.disconnect_agent(session).await;
         });
-        Ok(Response::new(ReceiverStream::new(receiver)))
+        Ok(Response::new(Box::pin(stream)))
     }
 }
 
@@ -1133,7 +1135,6 @@ mod tests {
     use super::*;
     use magic_market_grpc_contracts::CANONICAL_JSON_CONTENT_TYPE;
     use tokio_stream::wrappers::TcpListenerStream;
-    use tokio_stream::StreamExt;
 
     mod replay;
 
@@ -1454,7 +1455,8 @@ mod tests {
 
     #[tokio::test]
     async fn grpc_transport_delivers_agent_event_to_subscriber() {
-        let hub = hub(4, 4);
+        let mut hub = hub(4, 4);
+        hub.agent_command_capacity = 1;
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let (shutdown, shutdown_receiver) = tokio::sync::oneshot::channel();
@@ -1522,6 +1524,25 @@ mod tests {
             .unwrap();
         let delivered = events.message().await.unwrap().unwrap();
         assert_eq!(delivered.event_id, "event-1");
+        let mut replay = subscriber
+            .replay(replay::request(None))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(replay.message().await.unwrap(), Some(delivered));
+        drop(replay);
+        let mut resumed = subscriber
+            .replay(replay::request(Some(1)))
+            .await
+            .unwrap()
+            .into_inner();
+        assert!(resumed.message().await.unwrap().is_none());
+        drop(resumed);
+        let error = subscriber
+            .replay(replay::request(Some(2)))
+            .await
+            .unwrap_err();
+        assert_eq!(error.code(), tonic::Code::FailedPrecondition);
         let acknowledgement = commands.message().await.unwrap().unwrap();
         assert!(matches!(
             acknowledgement.body,
@@ -1544,16 +1565,51 @@ mod tests {
             .into_inner();
         assert_eq!(response.state, "restarting");
         assert_eq!(response.instruments, replacement.clone());
+        let configuration = Some(v1::agent_command::Body::ConfigureWatchlist(
+            v1::AgentConfigureWatchlist {
+                revision: 1,
+                instruments: replacement,
+            },
+        ));
         assert_eq!(
             commands.message().await.unwrap().unwrap().body,
-            Some(v1::agent_command::Body::ConfigureWatchlist(
-                v1::AgentConfigureWatchlist {
-                    revision: 1,
-                    instruments: replacement,
-                }
-            ))
+            configuration
         );
         drop(messages);
+        assert!(
+            tokio::time::timeout(Duration::from_secs(2), commands.message())
+                .await
+                .unwrap()
+                .unwrap()
+                .is_none()
+        );
+        // The replacement was not yet applied. A one-slot command queue
+        // must still deliver both the resume acknowledgement and the update.
+        let (messages, receiver) = mpsc::channel(1);
+        messages
+            .send(v1::AgentMessage {
+                body: Some(v1::agent_message::Body::Hello(hello("generation-a"))),
+            })
+            .await
+            .unwrap();
+        let mut reconnect = agent
+            .open_stream(ReceiverStream::new(receiver))
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(
+            reconnect.message().await.unwrap().unwrap().body,
+            Some(v1::agent_command::Body::Ack(v1::AgentAck {
+                terminal_generation: "generation-a".into(),
+                accepted_sequence: 1,
+            }))
+        );
+        assert_eq!(
+            reconnect.message().await.unwrap().unwrap().body,
+            configuration
+        );
+        drop(messages);
+        drop(reconnect);
         drop(events);
         drop(commands);
         drop(subscriber);

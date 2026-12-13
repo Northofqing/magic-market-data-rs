@@ -2,6 +2,21 @@ use super::*;
 use std::time::Instant;
 use v1::market_event_service_server::MarketEventService;
 
+#[test]
+fn filter_is_exact_order_independent_and_rejects_blank_values() {
+    let mut filter = v1::EventFilter {
+        instruments: vec!["other".into(), "600396.SH".into(), "other".into()],
+        event_kinds: vec!["z".into(), "price_observation".into(), "a".into()],
+    };
+    let admitted = EventFilter::from_wire(Some(filter.clone())).unwrap();
+    let mut input = event("generation-a", 1);
+    assert!(admitted.matches(&input));
+    input.event_kind = "Price_observation".into();
+    assert!(!admitted.matches(&input));
+    filter.instruments.push("  ".into());
+    assert!(EventFilter::from_wire(Some(filter)).is_err());
+}
+
 #[tokio::test]
 async fn failed_publication_does_not_consume_sequence_or_increment_telemetry() {
     let hub = hub(2, 2);
@@ -109,7 +124,68 @@ async fn local_and_agent_publishers_share_structure_but_not_provider_permissions
     );
 }
 
-fn request(after: Option<u64>) -> v1::ReplayRequest {
+#[tokio::test]
+async fn reserved_generation_cannot_displace_a_replay_window() {
+    let hub = hub(2, 2);
+    let session = connect(&hub, "generation-a").await;
+    hub.publish(session, event("generation-a", 1))
+        .await
+        .unwrap();
+    hub.disconnect_agent(session).await;
+    let (commands, _rx) = mpsc::channel(1);
+    let error = hub
+        .connect_agent(&hello(LOCAL_EVENT_GENERATION), commands)
+        .await
+        .unwrap_err();
+    assert_eq!(error.code(), tonic::Code::InvalidArgument);
+    let state = hub.listener_status("reserved".into()).await;
+    assert_eq!(state.terminal_generation, "generation-a");
+    assert_eq!(state.replay_event_count, 1);
+    assert_eq!(state.agent_connections_total, 1);
+}
+
+#[tokio::test]
+async fn applied_watchlist_changes_require_a_new_generation() {
+    let hub = hub(2, 2);
+    let (commands, _rx) = mpsc::channel(1);
+    let (session, _, _) = hub
+        .connect_agent(&hello("generation-a"), commands)
+        .await
+        .unwrap();
+    hub.publish(session, event("generation-a", 1))
+        .await
+        .unwrap();
+    let mut changed = hello("generation-a");
+    changed.watchlist_instruments = vec!["EQUITY:SH:600519".into()];
+    changed.watchlist_revision = hub
+        .set_watchlist("replace".into(), changed.watchlist_instruments.clone())
+        .await
+        .unwrap()
+        .desired_revision;
+    hub.disconnect_agent(session).await;
+    let (commands, _rx) = mpsc::channel(1);
+    let err = hub
+        .connect_agent(&changed, commands.clone())
+        .await
+        .unwrap_err();
+    assert_eq!(err.code(), tonic::Code::FailedPrecondition);
+    assert_eq!(
+        hub.listener_status("unchanged".into())
+            .await
+            .replay_event_count,
+        1
+    );
+    changed.terminal_generation = "generation-b".into();
+    let (_, seq, pending) = hub.connect_agent(&changed, commands).await.unwrap();
+    assert_eq!(seq, 0);
+    assert!(pending.is_none());
+    assert_eq!(
+        hub.listener_status("reset".into()).await.replay_event_count,
+        0
+    );
+}
+
+pub(super) fn request(after: Option<u64>) -> v1::ReplayRequest {
     v1::ReplayRequest {
         context: Some(v1::RequestContext {
             protocol_version: PROTOCOL_VERSION,
@@ -128,7 +204,18 @@ fn request(after: Option<u64>) -> v1::ReplayRequest {
 #[tokio::test]
 async fn bounded_replay_workloads() {
     const COUNT: u64 = 4096;
-    let hub = EventHub::new(2, 4, 4096, 8 << 20, 4096, 4, Duration::from_secs(2)).unwrap();
+    const REPLAY_BYTES: usize = 8 << 20;
+    const PAYLOAD_LIMIT: usize = 4096;
+    let hub = EventHub::new(
+        2,
+        4,
+        COUNT as usize,
+        REPLAY_BYTES,
+        PAYLOAD_LIMIT,
+        4,
+        Duration::from_secs(2),
+    )
+    .unwrap();
     let session = connect(&hub, "generation-a").await;
     let data = format!(r#"{{"text":"{}"}}"#, "a".repeat(1013)).into_bytes();
     assert_eq!(data.len(), 1024);

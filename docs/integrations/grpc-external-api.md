@@ -432,6 +432,12 @@ payload 同时声明 `time_basis=local_observation_time`。Agent 接收时间和
 消费方必须持久化最后成功处理的 `generation + sequence`。generation 改变表示 TDX
 重启、终端替换或服务明确重建连续性，不能把新旧 generation 拼成连续行情。
 
+`server-internal` 是服务端本地通知的保留 generation，仅实时推送。消费方单独记录
+这类通知，不能用它更新 Agent 的重放游标。Agent 使用该标识握手会收到
+`INVALID_ARGUMENT`。沿用原 generation 重连时，已生效的自选股版本和有序列表必须
+与上次一致，否则服务端返回 `FAILED_PRECONDITION` 并保留原重放窗口。应用新列表时
+需切换 generation。如果重连时仍有待应用配置，Agent 先收到确认游标，再收到配置。
+
 ### 断线恢复
 
 调用 `MarketEventService.Replay` 并传入最后已处理 cursor。重放是有界、同 generation、
@@ -439,7 +445,7 @@ best-effort：
 
 - 返回成功：按 sequence 顺序处理；
 - `OUT_OF_RANGE`：cursor 已早于重放窗口，调用方记录明确 gap；
-- `FAILED_PRECONDITION`：generation 不匹配或连续性已重置；
+- `FAILED_PRECONDITION`：尚无可用 generation、generation 不匹配或游标超前；
 - 不得把重放描述为 exactly-once 或 at-least-once。
 
 ### TDX 当前准入状态
