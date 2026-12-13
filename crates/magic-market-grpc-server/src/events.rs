@@ -1169,6 +1169,8 @@ mod tests {
     use tokio_stream::wrappers::TcpListenerStream;
     use tokio_stream::StreamExt;
 
+    mod replay;
+
     fn hub(queue: usize, replay_events: usize) -> EventHub {
         EventHub::new(
             2,
