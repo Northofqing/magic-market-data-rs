@@ -302,6 +302,36 @@ SHA-256 与准入兼容表一致的二进制；进程缺失时在当前交互会
 日志和 PID 分别写入 `target/runtime/logs/tdx-terminal-watchdog.log` 与
 `target/runtime/tdx-terminal-watchdog.pid`。
 
+### 首次启动前检查
+
+在 Windows 安装目录打开 PowerShell。以下命令可单独运行，不会启动行情监听。
+
+```powershell
+.\magic-market-monitor-server.exe --help
+.\magic-market-tdx-agent.exe --help
+```
+
+已有监控参数文件时，可先校验同一份参数，再启动 Agent。
+
+```powershell
+$monitorArgs = Get-Content -Raw -Encoding UTF8 .\magic-market-monitor-server.args.json | ConvertFrom-Json
+.\magic-market-monitor-server.exe --check-config @monitorArgs
+if ($LASTEXITCODE -ne 0) { throw '请先修正监控参数' }
+```
+
+也可以把 `--check-config` 放在 Agent 启动命令的程序名之后、原有参数之前。
+两种检查均沿用正常启动时的参数校验，诊断写入 stderr，stdout 保持为空。
+检查开关只用于命令行，不要将它写入常驻监控参数文件。
+
+| 看到的结果 | 下一步 |
+| --- | --- |
+| `configuration_valid`，退出码 0 | 确认监控标的数量，移除检查开关后再启动。检查不会读取证书、连接服务器或探测终端 |
+| `missing value for` | 为提示的选项补一个值。带空格的路径要加引号 |
+| `--auth-token-env` 报错 | 确认当前会话已设置对应环境变量，参数只填变量名，令牌不要放在命令行中 |
+| 终端无法读取监控输出 | 正常运行时 stdout 是二进制帧，请查看 stderr 诊断 |
+
+### 常驻与诊断模式
+
 常驻 Agent 的同目录 `magic-market-monitor-server.args.json` 必须使用
 `--restart-budget 4294967295` 和 `--diagnostic-poll-cycles 0`。前者是生产持续重连
 哨兵，后者关闭诊断轮次上限；其他正数 restart budget 只适合有界诊断，否则终端长时间

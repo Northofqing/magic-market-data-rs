@@ -5,6 +5,7 @@ mod config;
 mod logging;
 mod monitor;
 
+use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use client::{AgentClient, ForwardOutcome};
@@ -12,12 +13,48 @@ use config::AgentConfig;
 use logging::Level;
 use monitor::{read_frames, MonitorTemplate};
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    if !cfg!(windows) {
+fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let mut arguments = std::env::args().skip(1).peekable();
+    if arguments.len() == 1
+        && arguments
+            .peek()
+            .is_some_and(|flag| flag == "--help" || flag == "-h")
+    {
+        config::print_help();
+        return Ok(ExitCode::SUCCESS);
+    }
+    let check_only = arguments.next_if(|flag| flag == "--check-config").is_some();
+    if !cfg!(windows) && !check_only {
         return Err("magic-market-tdx-agent is supported only on Windows".into());
     }
-    let config = AgentConfig::parse(std::env::args())?;
+    let config = match AgentConfig::parse(arguments) {
+        Ok(config) => config,
+        Err(error) => {
+            logging::event(
+                Level::Error,
+                "tdx_agent",
+                "configuration_failed",
+                format_args!("detail={error}"),
+            );
+            eprintln!("Run magic-market-tdx-agent --help for required options.");
+            return Ok(ExitCode::FAILURE);
+        }
+    };
+    if check_only {
+        logging::event(
+            Level::Info,
+            "tdx_agent",
+            "configuration_valid",
+            format_args!("scope=arguments_and_token_format files=skipped connection=skipped"),
+        );
+        return Ok(ExitCode::SUCCESS);
+    }
+    run(config)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+#[tokio::main]
+async fn run(config: AgentConfig) -> Result<(), Box<dyn std::error::Error>> {
     let template = MonitorTemplate::load_sibling()?;
     let maximum_watchlist_instruments = template.maximum_watchlist_instruments();
     let mut watchlist_revision = 0_u64;

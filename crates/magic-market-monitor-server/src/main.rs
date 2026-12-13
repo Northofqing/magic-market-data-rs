@@ -16,7 +16,14 @@ use runtime::ProductionService;
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = env::args().skip(1).collect();
-    let config = match Config::parse(&arguments) {
+    if matches!(arguments.as_slice(), [flag] if flag == "--help" || flag == "-h") {
+        config::print_help();
+        return ExitCode::SUCCESS;
+    }
+    let check_only = arguments
+        .first()
+        .is_some_and(|flag| flag == "--check-config");
+    let config = match Config::parse(&arguments[usize::from(check_only)..]) {
         Ok(config) => config,
         Err(error) => {
             logging::event(
@@ -25,10 +32,22 @@ fn main() -> ExitCode {
                 "configuration_failed",
                 format_args!("detail={error}"),
             );
-            eprintln!("{}", Config::usage());
+            eprintln!("Run magic-market-monitor-server --help for required options.");
             return ExitCode::from(2);
         }
     };
+    if check_only {
+        logging::event(
+            Level::Info,
+            "tdx_monitor",
+            "configuration_valid",
+            format_args!(
+                "instruments={} discovery=skipped polling=skipped",
+                config.watchlist.len()
+            ),
+        );
+        return ExitCode::SUCCESS;
+    }
     let mut service = match ProductionService::new(config) {
         Ok(service) => service,
         Err(error) => {

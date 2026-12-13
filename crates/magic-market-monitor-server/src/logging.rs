@@ -6,12 +6,14 @@ use time::OffsetDateTime;
 
 #[derive(Clone, Copy)]
 pub(crate) enum Level {
+    Info,
     Error,
 }
 
 impl Level {
     const fn as_str(self) -> &'static str {
         match self {
+            Self::Info => "INFO",
             Self::Error => "ERROR",
         }
     }

@@ -144,3 +144,26 @@ The earlier comparison during concurrent compilation gave 44.109 to 22.265 ms,
 41.953 to 0.397 ms and 68.877 to 4.260 µs. Differences across series show
 why an absolute production speedup cannot be inferred. No production QPS,
 cloud spend, token costs or package size savings were measured.
+
+## Supplement for requirement 6, operator experience
+
+The Windows CLI review followed the three rounds above. The original local
+release executables returned exit codes 1 (Agent) and 2 (Monitor) for
+`--help`. The Monitor also printed a 998-character usage line. Both rebuilt
+debug programs now accept standalone `-h` and `--help` without credentials
+or terminal discovery. The 38 Monitor options fit within 80 columns and
+the 13 Agent options within 75. No browser application was present.
+
+The leading `--check-config` flag exercises startup argument validation only.
+The Agent checks the token variable, URI and TLS option combination. Neither
+program connects or starts the monitor in this mode. Success diagnostics go
+to stderr. Certificate files, credentials at the remote server and live TDX
+readiness still need runtime checks. The PowerShell workflow is documented
+in docs/DEPLOYMENT.md.
+
+The two affected crates passed 49 tests before and 56 after, including seven
+process tests. The latter run had zero failures and zero ignored tests.
+Run `cargo test -p magic-market-monitor-server -p magic-market-tdx-agent
+--all-targets --locked --offline`. Formatting, Clippy with warnings denied
+for both crates and documentation links passed. The workspace-wide figures
+above predate this supplement. No release binary was replaced.

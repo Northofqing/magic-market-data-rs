@@ -4,21 +4,61 @@ use std::time::Duration;
 
 use thiserror::Error;
 
-const SWITCHES: &[&str] = &[
-    "--server-uri",
-    "--auth-token-env",
-    "--max-frame-bytes",
-    "--queue-capacity",
-    "--connect-timeout-ms",
-    "--command-timeout-ms",
-    "--heartbeat-interval-ms",
-    "--reconnect-delay-ms",
-    "--shutdown-timeout-ms",
-    "--tls-domain",
-    "--tls-ca",
-    "--tls-cert",
-    "--tls-key",
+type OptionGroup = (&'static str, &'static [(&'static str, &'static str)]);
+const GROUPS: &[OptionGroup] = &[
+    (
+        "Connection and authentication",
+        &[
+            ("--server-uri", "HTTPS URI or http://127.0.0.1:PORT"),
+            (
+                "--auth-token-env",
+                "Environment variable NAME holding the token",
+            ),
+        ],
+    ),
+    (
+        "Frame limits and timing",
+        &[
+            (
+                "--max-frame-bytes",
+                "Largest accepted monitor frame in bytes",
+            ),
+            ("--queue-capacity", "Maximum queued frames"),
+            ("--connect-timeout-ms", "Server connection deadline"),
+            ("--command-timeout-ms", "Command response deadline"),
+            ("--heartbeat-interval-ms", "Idle heartbeat interval"),
+            ("--reconnect-delay-ms", "Delay before retrying"),
+            ("--shutdown-timeout-ms", "Monitor shutdown deadline"),
+        ],
+    ),
+    (
+        "TLS",
+        &[
+            ("--tls-domain", "Expected server name"),
+            ("--tls-ca", "Server CA file"),
+            ("--tls-cert", "Client certificate file"),
+            ("--tls-key", "Client private key file"),
+        ],
+    ),
 ];
+
+pub(crate) fn print_help() {
+    println!("TDX Agent  |  Forward local observations to gRPC\n");
+    println!("  magic-market-tdx-agent [--check-config] OPTIONS");
+    println!("  magic-market-tdx-agent -h | --help\n");
+    println!("Supply every option below once as --name VALUE. Times are in milliseconds.");
+    println!("Use --check-config to validate options and token format without connecting.");
+    println!("This skips TLS files, monitor files and server authentication.");
+    for (title, options) in GROUPS {
+        println!("\n{title}");
+        for (name, hint) in *options {
+            println!("  {name:<25}  {hint}");
+        }
+    }
+    println!("\nFor loopback HTTP, use - for all four TLS values.");
+    println!("HTTPS requires all four TLS values. Pass only the token variable name.");
+    println!("Startup reads magic-market-monitor-server.args.json beside the agent.");
+}
 
 #[derive(Clone, Debug)]
 pub(crate) struct AgentConfig {
@@ -45,35 +85,59 @@ pub(crate) struct ClientTlsFiles {
 impl AgentConfig {
     pub(crate) fn parse(arguments: impl IntoIterator<Item = String>) -> Result<Self, ConfigError> {
         let mut arguments = arguments.into_iter();
-        let _program = arguments.next();
         let mut values = BTreeMap::new();
+        let switches = || {
+            GROUPS
+                .iter()
+                .flat_map(|(_, options)| *options)
+                .map(|(key, _)| *key)
+        };
         while let Some(switch) = arguments.next() {
-            if !SWITCHES.contains(&switch.as_str()) {
-                return Err(ConfigError::UnknownSwitch(switch));
+            if !switches().any(|key| key == switch) {
+                return Err(ConfigError::UnknownSwitch);
             }
             let value = arguments
                 .next()
+                .filter(|value| !switches().any(|key| key == value))
                 .ok_or_else(|| ConfigError::MissingValue(switch.clone()))?;
             if values.insert(switch.clone(), value).is_some() {
                 return Err(ConfigError::DuplicateSwitch(switch));
             }
         }
-        for switch in SWITCHES {
-            if !values.contains_key(*switch) {
-                return Err(ConfigError::MissingSwitch((*switch).to_owned()));
+        for switch in switches() {
+            if !values.contains_key(switch) {
+                return Err(ConfigError::MissingSwitch(switch.to_owned()));
             }
         }
         let server_uri = required(&values, "--server-uri")?.to_owned();
-        let is_loopback_http =
-            server_uri.starts_with("http://127.0.0.1:") || server_uri.starts_with("http://[::1]:");
+        let uri = server_uri
+            .parse::<tonic::codegen::http::Uri>()
+            .map_err(|_| {
+                ConfigError::Invalid("invalid --server-uri, expected a server address".into())
+            })?;
+        let authority = uri
+            .authority()
+            .filter(|a| !a.host().is_empty() && !a.as_str().contains('@'))
+            .ok_or_else(|| {
+                ConfigError::Invalid("--server-uri needs a host without credentials".into())
+            })?;
+        // The URI parser also returns None for a malformed explicit port.
+        if authority.as_str() != authority.host() && !matches!(authority.port_u16(), Some(1..)) {
+            return Err(ConfigError::Invalid(
+                "--server-uri port must be in 1..=65535".into(),
+            ));
+        }
+        let is_loopback_http = uri.scheme_str() == Some("http")
+            && matches!(authority.host(), "127.0.0.1" | "[::1]")
+            && authority.port_u16().is_some();
         if !server_uri.starts_with("https://") && !is_loopback_http {
             return Err(ConfigError::Invalid(
-                "server URI must use HTTPS, except for an exact loopback HTTP address".to_owned(),
+                "--server-uri requires HTTPS or loopback HTTP with a port".to_owned(),
             ));
         }
         let token_environment = required(&values, "--auth-token-env")?;
-        let auth_token = std::env::var(token_environment)
-            .map_err(|_| ConfigError::MissingSecretEnvironment(token_environment.to_owned()))?;
+        let auth_token =
+            std::env::var(token_environment).map_err(|_| ConfigError::MissingSecretEnvironment)?;
         if auth_token.is_empty() || auth_token.chars().any(char::is_whitespace) {
             return Err(ConfigError::Invalid(
                 "authentication token must be non-empty and contain no whitespace".to_owned(),
@@ -86,11 +150,10 @@ impl AgentConfig {
         let tls = match (tls_domain, tls_ca, tls_cert, tls_key) {
             ("-", "-", "-", "-") if is_loopback_http => None,
             (domain, ca, certificate, private_key)
-                if !domain.is_empty()
-                    && domain != "-"
-                    && ca != "-"
-                    && certificate != "-"
-                    && private_key != "-" =>
+                if !is_loopback_http
+                    && [domain, ca, certificate, private_key]
+                        .iter()
+                        .all(|value| !value.trim().is_empty() && *value != "-") =>
             {
                 Some(ClientTlsFiles {
                     domain: domain.to_owned(),
@@ -101,7 +164,7 @@ impl AgentConfig {
             }
             _ => {
                 return Err(ConfigError::Invalid(
-                    "HTTPS requires --tls-domain, --tls-ca, --tls-cert and --tls-key; loopback HTTP requires '-' for all four".to_owned(),
+                    "set --tls-domain, --tls-ca, --tls-cert and --tls-key for HTTPS or use '-' for all four with loopback HTTP".to_owned(),
                 ));
             }
         };
@@ -156,16 +219,16 @@ fn positive_duration(
 
 #[derive(Debug, Error)]
 pub(crate) enum ConfigError {
-    #[error("unknown switch {0}")]
-    UnknownSwitch(String),
+    #[error("unknown option, use --name VALUE and pass the token only via the environment")]
+    UnknownSwitch,
     #[error("duplicate switch {0}")]
     DuplicateSwitch(String),
     #[error("missing value for {0}")]
     MissingValue(String),
     #[error("missing required switch {0}")]
     MissingSwitch(String),
-    #[error("missing secret environment {0}")]
-    MissingSecretEnvironment(String),
+    #[error("set the environment variable named by --auth-token-env before starting")]
+    MissingSecretEnvironment,
     #[error("invalid configuration: {0}")]
     Invalid(String),
 }

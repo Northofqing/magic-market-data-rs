@@ -44,7 +44,7 @@ pub(crate) enum OutputSlowConsumerPolicy {
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum ConfigError {
-    OddArgumentCount,
+    MissingValue(String),
     ExpectedSwitch(String),
     DuplicateSwitch(String),
     UnknownSwitch(String),
@@ -61,9 +61,7 @@ pub(crate) enum ConfigError {
 impl fmt::Display for ConfigError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::OddArgumentCount => {
-                formatter.write_str("every switch requires one explicit value")
-            }
+            Self::MissingValue(switch) => write!(formatter, "missing value for {switch}"),
             Self::ExpectedSwitch(value) => {
                 write!(formatter, "expected a --switch, received {value}")
             }
@@ -86,62 +84,156 @@ impl fmt::Display for ConfigError {
 
 impl std::error::Error for ConfigError {}
 
-impl Config {
-    const SWITCHES: [&'static str; 38] = [
-        "--watchlist",
-        "--max-instruments",
-        "--poll-interval-ms",
-        "--rediscover-interval-ms",
-        "--discovery-timeout-ms",
-        "--discovery-max-bytes",
-        "--connect-timeout-ms",
-        "--read-timeout-ms",
-        "--write-timeout-ms",
-        "--max-request-bytes",
-        "--max-response-bytes",
-        "--window-capacity",
-        "--price-rule-version",
-        "--price-window-ms",
-        "--price-boundary-tolerance-ms",
-        "--price-trigger-ratio",
-        "--price-rearm-ratio",
-        "--price-cooldown-ms",
-        "--amount-rule-version",
-        "--amount-window-ms",
-        "--amount-boundary-tolerance-ms",
-        "--amount-trigger-cny",
-        "--amount-rearm-cny",
-        "--amount-cooldown-ms",
-        "--snapshot-cadence-poll-cycles",
-        "--identity-recheck-cycles",
-        "--volume-rule-version",
-        "--volume-window-ms",
-        "--volume-boundary-tolerance-ms",
-        "--volume-trigger-delta",
-        "--volume-rearm-delta",
-        "--volume-cooldown-ms",
-        "--restart-budget",
-        "--diagnostic-poll-cycles",
-        "--max-event-bytes",
-        "--output-queue-capacity",
-        "--output-shutdown-timeout-ms",
-        "--output-slow-consumer-policy",
-    ];
+type OptionGroup = (&'static str, &'static [(&'static str, &'static str)]);
+const GROUPS: &[OptionGroup] = &[
+    (
+        "Watchlist and sampling",
+        &[
+            (
+                "--watchlist",
+                "List, e.g. EQUITY:SH:600000,EQUITY:SZ:000001",
+            ),
+            ("--max-instruments", "Maximum symbols, at least 1"),
+            ("--poll-interval-ms", "Milliseconds between fast polls"),
+            (
+                "--rediscover-interval-ms",
+                "Wait between discovery attempts",
+            ),
+            (
+                "--snapshot-cadence-poll-cycles",
+                "Poll cycles between amount samples",
+            ),
+            (
+                "--identity-recheck-cycles",
+                "Cycles between terminal identity checks",
+            ),
+        ],
+    ),
+    (
+        "Discovery and local requests",
+        &[
+            ("--discovery-timeout-ms", "Discovery deadline"),
+            ("--discovery-max-bytes", "Discovery response limit"),
+            ("--connect-timeout-ms", "Local connection deadline"),
+            ("--read-timeout-ms", "Read deadline"),
+            ("--write-timeout-ms", "Write deadline"),
+            ("--max-request-bytes", "Request size limit"),
+            ("--max-response-bytes", "Response size limit"),
+            (
+                "--window-capacity",
+                "Retained samples per instrument, at least 2",
+            ),
+        ],
+    ),
+    (
+        "Price change",
+        &[
+            ("--price-rule-version", "Positive rule version"),
+            ("--price-window-ms", "Observation window"),
+            (
+                "--price-boundary-tolerance-ms",
+                "Window boundary tolerance, 0 allowed",
+            ),
+            ("--price-trigger-ratio", "Trigger ratio (0.05 means 5%)"),
+            ("--price-rearm-ratio", "Rearm ratio"),
+            (
+                "--price-cooldown-ms",
+                "Cooldown after triggering, 0 allowed",
+            ),
+        ],
+    ),
+    (
+        "Turnover amount",
+        &[
+            ("--amount-rule-version", "Positive rule version"),
+            ("--amount-window-ms", "Observation window"),
+            (
+                "--amount-boundary-tolerance-ms",
+                "Window boundary tolerance, 0 allowed",
+            ),
+            ("--amount-trigger-cny", "Trigger amount in CNY"),
+            ("--amount-rearm-cny", "Rearm amount in CNY"),
+            (
+                "--amount-cooldown-ms",
+                "Cooldown after triggering, 0 allowed",
+            ),
+        ],
+    ),
+    (
+        "Volume change",
+        &[
+            ("--volume-rule-version", "Positive rule version"),
+            ("--volume-window-ms", "Observation window"),
+            (
+                "--volume-boundary-tolerance-ms",
+                "Window boundary tolerance, 0 allowed",
+            ),
+            ("--volume-trigger-delta", "Trigger change in lots"),
+            ("--volume-rearm-delta", "Rearm change in lots"),
+            (
+                "--volume-cooldown-ms",
+                "Cooldown after triggering, 0 allowed",
+            ),
+        ],
+    ),
+    (
+        "Lifecycle and framed output",
+        &[
+            (
+                "--restart-budget",
+                "Restart count, 4294967295 means unlimited",
+            ),
+            (
+                "--diagnostic-poll-cycles",
+                "Stop after N cycles, 0 runs continuously",
+            ),
+            ("--max-event-bytes", "Maximum bytes per event payload"),
+            ("--output-queue-capacity", "Maximum queued frames"),
+            ("--output-shutdown-timeout-ms", "Output shutdown deadline"),
+            (
+                "--output-slow-consumer-policy",
+                "Only supported value is stop",
+            ),
+        ],
+    ),
+];
 
-    pub(crate) fn parse(arguments: &[String]) -> Result<Self, ConfigError> {
-        if !arguments.len().is_multiple_of(2) {
-            return Err(ConfigError::OddArgumentCount);
+pub(crate) fn print_help() {
+    println!("TDX Monitor  |  Read local observations and emit framed events\n");
+    println!("  magic-market-monitor-server [--check-config] OPTIONS");
+    println!("  magic-market-monitor-server -h | --help\n");
+    println!("Supply every option below once as --name VALUE. Times are in milliseconds.");
+    println!("Use --check-config to validate options without discovery or polling.");
+    println!("Normal runs write binary frames to stdout and diagnostics to stderr.");
+    for (title, options) in GROUPS {
+        println!("\n{title}");
+        for (name, hint) in *options {
+            println!("  {name:<32}  {hint}");
         }
+    }
+    println!("\nUse SH, SZ or BJ with six digits per equity. See docs/DEPLOYMENT.md.");
+}
+
+impl Config {
+    pub(crate) fn parse(arguments: &[String]) -> Result<Self, ConfigError> {
         let mut values = BTreeMap::new();
-        for pair in arguments.chunks_exact(2) {
+        for pair in arguments.chunks(2) {
             let switch = pair[0].as_str();
             if !switch.starts_with("--") {
                 return Err(ConfigError::ExpectedSwitch(pair[0].clone()));
             }
-            if !Self::SWITCHES.contains(&switch) {
+            if !GROUPS
+                .iter()
+                .flat_map(|(_, options)| *options)
+                .any(|(key, _)| *key == switch)
+            {
                 return Err(ConfigError::UnknownSwitch(switch.to_owned()));
             }
-            if values.insert(switch.to_owned(), pair[1].clone()).is_some() {
+            let value = pair
+                .get(1)
+                .filter(|value| !value.starts_with("--"))
+                .ok_or_else(|| ConfigError::MissingValue(switch.to_owned()))?;
+            if values.insert(switch.to_owned(), value.clone()).is_some() {
                 return Err(ConfigError::DuplicateSwitch(switch.to_owned()));
             }
         }
@@ -249,28 +341,6 @@ impl Config {
             output_shutdown_timeout,
             output_slow_consumer_policy,
         })
-    }
-
-    pub(crate) const fn usage() -> &'static str {
-        concat!(
-            "required pairs: --watchlist EQUITY:SH:600000,EQUITY:SZ:000001 --max-instruments N ",
-            "--poll-interval-ms N --rediscover-interval-ms N ",
-            "--discovery-timeout-ms N --discovery-max-bytes N ",
-            "--connect-timeout-ms N --read-timeout-ms N --write-timeout-ms N ",
-            "--max-request-bytes N --max-response-bytes N --window-capacity N ",
-            "--price-rule-version N --price-window-ms N --price-boundary-tolerance-ms N ",
-            "--price-trigger-ratio R --price-rearm-ratio R --price-cooldown-ms N ",
-            "--amount-rule-version N --amount-window-ms N --amount-boundary-tolerance-ms N ",
-            "--amount-trigger-cny N --amount-rearm-cny N --amount-cooldown-ms N ",
-            "--snapshot-cadence-poll-cycles N ",
-            "--identity-recheck-cycles N ",
-            "--volume-rule-version N --volume-window-ms N --volume-boundary-tolerance-ms N ",
-            "--volume-trigger-delta N --volume-rearm-delta N --volume-cooldown-ms N ",
-            "--restart-budget N(4294967295=unbounded) ",
-            "--diagnostic-poll-cycles N(0=unbounded) --max-event-bytes N ",
-            "--output-queue-capacity N --output-shutdown-timeout-ms N ",
-            "--output-slow-consumer-policy stop"
-        )
     }
 }
 
