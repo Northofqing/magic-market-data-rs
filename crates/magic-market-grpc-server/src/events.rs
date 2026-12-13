@@ -373,18 +373,10 @@ impl EventHub {
     }
 
     async fn publish(&self, session: u64, event: v1::MarketEventEnvelope) -> Result<u64, Status> {
-        validate_event(&event, self.maximum_payload_bytes)?;
-        let cursor = event
-            .cursor
-            .as_ref()
-            .ok_or_else(|| Status::invalid_argument("event cursor is required"))?;
+        let cursor = validate_event(&event, self.maximum_payload_bytes, Publisher::Agent)?;
         let sequence = cursor.sequence;
         let encoded_len = event.encoded_len();
-        if encoded_len > self.replay_max_bytes {
-            return Err(Status::resource_exhausted(
-                "event exceeds the complete replay byte budget",
-            ));
-        }
+        self.check_event_size(encoded_len)?;
         let mut state = self.inner.lock().await;
         if state.agent_session != Some(session) {
             return Err(Status::failed_precondition(
@@ -425,6 +417,15 @@ impl EventHub {
         Ok(sequence)
     }
 
+    fn check_event_size(&self, encoded_len: usize) -> Result<(), Status> {
+        if encoded_len > self.replay_max_bytes {
+            return Err(Status::resource_exhausted(
+                "event exceeds the complete replay byte budget",
+            ));
+        }
+        Ok(())
+    }
+
     /// Publish a server-originated event without an agent session.
     ///
     /// Used for in-process degradation notices (e.g. T0Evidence degraded
@@ -456,17 +457,8 @@ impl EventHub {
             .ok_or_else(|| Status::invalid_argument("event cursor is required"))?;
         cursor.sequence = sequence;
         cursor.generation = LOCAL_EVENT_GENERATION.to_owned();
-        // Server-originated events are trusted by construction: they skip the
-        // agent-facing provider boundary and admitted-family pairing enforced
-        // by validate_event for TDX agent publishers, but keep the structural
-        // envelope checks and payload validation.
-        validate_local_event(&event, self.maximum_payload_bytes)?;
-        let encoded_len = event.encoded_len();
-        if encoded_len > self.replay_max_bytes {
-            return Err(Status::resource_exhausted(
-                "event exceeds the complete replay byte budget",
-            ));
-        }
+        validate_event(&event, self.maximum_payload_bytes, Publisher::Server)?;
+        self.check_event_size(event.encoded_len())?;
         state.events_published_total = state.events_published_total.saturating_add(1);
         drop(state);
         let _ = self.live.send(event);
@@ -648,46 +640,17 @@ fn validate_hello(hello: &v1::AgentHello, maximum_payload_bytes: usize) -> Resul
         .map_err(|error| Status::invalid_argument(error.to_string()))
 }
 
-fn validate_local_event(
-    event: &v1::MarketEventEnvelope,
-    maximum_payload_bytes: usize,
-) -> Result<(), Status> {
-    if event.protocol_version != PROTOCOL_VERSION
-        || event.event_id.trim().is_empty()
-        || event.event_kind.trim().is_empty()
-        || event.instrument.trim().is_empty()
-        || event.observed_at.trim().is_empty()
-    {
-        return Err(Status::invalid_argument(
-            "event identity fields are invalid",
-        ));
-    }
-    let cursor = event
-        .cursor
-        .as_ref()
-        .ok_or_else(|| Status::invalid_argument("event cursor is required"))?;
-    if cursor.generation.trim().is_empty() || cursor.sequence == 0 {
-        return Err(Status::invalid_argument("event cursor is invalid"));
-    }
-    let payload = event
-        .payload
-        .as_ref()
-        .ok_or_else(|| Status::invalid_argument("event payload is required"))?;
-    magic_market_grpc_contracts::validate_payload(payload, maximum_payload_bytes)
-        .map_err(|error| Status::invalid_argument(error.to_string()))?;
-    if !matches!(
-        v1::AdmissionState::try_from(event.admission),
-        Ok(v1::AdmissionState::Admitted) | Ok(v1::AdmissionState::Unadmitted)
-    ) {
-        return Err(Status::invalid_argument("event admission state is invalid"));
-    }
-    Ok(())
+// Selected by the call site, never by a field supplied on the wire.
+enum Publisher {
+    Agent,
+    Server,
 }
 
 fn validate_event(
     event: &v1::MarketEventEnvelope,
     maximum_payload_bytes: usize,
-) -> Result<(), Status> {
+    publisher: Publisher,
+) -> Result<&v1::EventCursor, Status> {
     if event.protocol_version != PROTOCOL_VERSION
         || event.event_id.trim().is_empty()
         || event.event_kind.trim().is_empty()
@@ -698,7 +661,10 @@ fn validate_event(
             "event identity fields are invalid",
         ));
     }
-    if event.provider != "LocalTerminal" && event.provider != "LocalAnalysis" {
+    if matches!(publisher, Publisher::Agent)
+        && event.provider != "LocalTerminal"
+        && event.provider != "LocalAnalysis"
+    {
         return Err(Status::permission_denied(
             "TDX agent provider is outside its boundary",
         ));
@@ -716,11 +682,15 @@ fn validate_event(
         .ok_or_else(|| Status::invalid_argument("event payload is required"))?;
     magic_market_grpc_contracts::validate_payload(payload, maximum_payload_bytes)
         .map_err(|error| Status::invalid_argument(error.to_string()))?;
-    match v1::AdmissionState::try_from(event.admission) {
-        Ok(v1::AdmissionState::Admitted) => validate_admitted_tdx_event(event, payload),
-        Ok(v1::AdmissionState::Unadmitted) => Ok(()),
-        _ => Err(Status::invalid_argument("event admission state is invalid")),
+    match (publisher, v1::AdmissionState::try_from(event.admission)) {
+        (Publisher::Agent, Ok(v1::AdmissionState::Admitted)) => {
+            validate_admitted_tdx_event(event, payload)?;
+        }
+        (Publisher::Server, Ok(v1::AdmissionState::Admitted))
+        | (_, Ok(v1::AdmissionState::Unadmitted)) => {}
+        _ => return Err(Status::invalid_argument("event admission state is invalid")),
     }
+    Ok(cursor)
 }
 
 fn validate_admitted_tdx_event(

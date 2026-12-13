@@ -2,6 +2,49 @@ use super::*;
 use std::time::Instant;
 use v1::market_event_service_server::MarketEventService;
 
+#[tokio::test]
+async fn local_and_agent_publishers_share_structure_but_not_provider_permissions() {
+    let hub = hub(2, 4);
+    let session = connect(&hub, "generation-a").await;
+    let mut input = event("generation-a", 1);
+    input.provider = "Tdx".into();
+    assert_eq!(
+        hub.publish(session, input.clone())
+            .await
+            .unwrap_err()
+            .code(),
+        tonic::Code::PermissionDenied
+    );
+    hub.publish_local(input.clone()).await.unwrap();
+    input.provider = "LocalTerminal".into();
+    input.admission = i32::MAX;
+    for malformed in [
+        input,
+        v1::MarketEventEnvelope {
+            payload: None,
+            ..event("generation-a", 1)
+        },
+    ] {
+        assert_eq!(
+            hub.publish(session, malformed.clone())
+                .await
+                .unwrap_err()
+                .code(),
+            tonic::Code::InvalidArgument
+        );
+        assert_eq!(
+            hub.publish_local(malformed).await.unwrap_err().code(),
+            tonic::Code::InvalidArgument
+        );
+    }
+    assert_eq!(
+        hub.publish(session, event("generation-a", 1))
+            .await
+            .unwrap(),
+        1
+    );
+}
+
 fn request(after: Option<u64>) -> v1::ReplayRequest {
     v1::ReplayRequest {
         context: Some(v1::RequestContext {

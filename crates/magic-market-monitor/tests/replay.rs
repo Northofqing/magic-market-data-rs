@@ -143,6 +143,27 @@ fn inserts_require_exact_next_sequence_and_reject_exhaustion_without_mutation() 
 }
 
 #[test]
+fn evicting_every_older_entry_preserves_the_sequence_guard() {
+    let generation = stream_generation("550e8400-e29b-41d4-a716-446655440000");
+    let mut log = ReplayLog::new(generation.clone(), ReplayLimits::new(3, 4).unwrap());
+    for sequence in 41..=43 {
+        log.insert(entry(&generation, sequence, "full", 4)).unwrap();
+    }
+    assert_eq!(log.len(), 1);
+    assert_eq!(
+        log.insert(entry(&generation, 42, "old", 1)),
+        Err(ReplayError::OutOfOrderSequence {
+            previous: 43,
+            actual: 42
+        })
+    );
+    assert_eq!(log.retained_bytes(), 4);
+    log.insert(entry(&generation, 44, "next", 4)).unwrap();
+    assert_eq!(log.oldest_cursor(), log.newest_cursor());
+    assert_eq!(log.newest_cursor().unwrap().sequence().get(), 44);
+}
+
+#[test]
 fn limits_and_encoded_lengths_are_explicit_and_checked() {
     assert!(ReplayLimits::new(0, 1).is_err());
     assert!(ReplayLimits::new(1, 0).is_err());

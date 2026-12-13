@@ -1,4 +1,4 @@
-use magic_market_core::{StreamCursor, StreamGeneration, StreamSequence};
+use magic_market_core::{StreamCursor, StreamGeneration};
 use std::collections::VecDeque;
 use std::error::Error;
 use std::fmt;
@@ -151,7 +151,6 @@ pub struct ReplayLog<T> {
     limits: ReplayLimits,
     entries: VecDeque<ReplayEntry<T>>,
     retained_bytes: u64,
-    last_inserted_sequence: Option<StreamSequence>,
 }
 
 impl<T> ReplayLog<T> {
@@ -161,7 +160,6 @@ impl<T> ReplayLog<T> {
             limits,
             entries: VecDeque::new(),
             retained_bytes: 0,
-            last_inserted_sequence: None,
         }
     }
 
@@ -202,17 +200,13 @@ impl<T> ReplayLog<T> {
         if entry.cursor.sequence().get() == u64::MAX {
             return Err(ReplayError::SequenceOverflow);
         }
-        if let Some(previous) = self.last_inserted_sequence {
+        // Both limits are positive and this entry fits on its own. Eviction
+        // can never remove the newest successful insertion.
+        if let Some(previous) = self.newest_cursor().map(StreamCursor::sequence) {
             let actual = entry.cursor.sequence();
             if actual == previous {
                 return Err(ReplayError::DuplicateSequence {
                     sequence: actual.get(),
-                });
-            }
-            if actual < previous {
-                return Err(ReplayError::OutOfOrderSequence {
-                    previous: previous.get(),
-                    actual: actual.get(),
                 });
             }
             if previous
@@ -227,12 +221,10 @@ impl<T> ReplayLog<T> {
             }
         }
 
-        let new_bytes = self
+        self.retained_bytes = self
             .retained_bytes
             .checked_add(entry.encoded_len)
             .ok_or(ReplayError::ByteCountOverflow)?;
-        self.retained_bytes = new_bytes;
-        self.last_inserted_sequence = Some(entry.cursor.sequence());
         self.entries.push_back(entry);
         while self.entries.len() > self.limits.max_events as usize
             || self.retained_bytes > self.limits.max_bytes
